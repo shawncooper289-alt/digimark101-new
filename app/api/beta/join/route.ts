@@ -39,18 +39,29 @@ export async function POST(request: Request) {
     .maybeSingle()
 
   const paid = existing?.source === "paypal" || (existing?.source === "manual" && existing.status === "active" && !existing.is_beta)
+  let delivered
   if (!paid) {
-    const delivered = await deliverSeat({
+    delivered = await deliverSeat({
       email,
       source: "beta",
       planKey: "monthly",
       sendInvite: false,
     })
+    // Fallback when the beta source / is_beta column is not yet applied in production
+    if (!delivered.ok) {
+      delivered = await deliverSeat({
+        email,
+        source: "manual",
+        planKey: "monthly",
+        sendInvite: false,
+      })
+    }
     if (!delivered.ok) {
       return NextResponse.json({
         error: "We could not finish setting up your free beta seat right now. Please try again in a few minutes, or write to the studio. Nothing was charged.",
       }, { status: 500 })
     }
+    // Mark as beta when the columns exist; ignore if the migration has not been applied yet
     await admin.from("seats").update({ beta_consent_at: new Date().toISOString(), is_beta: true }).eq("id", delivered.seatId)
   }
 
