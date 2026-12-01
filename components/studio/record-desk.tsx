@@ -2,12 +2,15 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
+import { usePlatform } from "@/components/studio/platform-provider"
 import { deskSpec, type Column } from "@/lib/studio/records"
 
-type Listed = { id: string; title: string; meta: string; status?: string }
+type Listed = { id: string; title: string; meta: string; status?: string; values?: Record<string, string> }
 type Connector = { label: string; connected: boolean; missing: string[]; note: string }
 
 export function RecordDesk({ desk, embedded = false }: { desk: string; embedded?: boolean }) {
+  const platform = usePlatform()
+  const workspaceId = platform.workspaceId ?? ""
   const spec = deskSpec(desk)
   const [rows, setRows] = useState<Listed[]>([])
   const [outbox, setOutbox] = useState<Listed[]>([])
@@ -21,7 +24,8 @@ export function RecordDesk({ desk, embedded = false }: { desk: string; embedded?
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const response = await fetch(`/api/studio/records?desk=${encodeURIComponent(desk)}`)
+      const workspace = workspaceId ? `&workspace=${encodeURIComponent(workspaceId)}` : ""
+      const response = await fetch(`/api/studio/records?desk=${encodeURIComponent(desk)}${workspace}`)
       const body = (await response.json()) as { ok?: boolean; summary?: string; rows?: Listed[]; outbox?: Listed[]; connector?: Connector | null }
       if (response.status === 401) {
         setRows([])
@@ -40,7 +44,7 @@ export function RecordDesk({ desk, embedded = false }: { desk: string; embedded?
     } finally {
       setLoading(false)
     }
-  }, [desk])
+  }, [desk, workspaceId])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), 0)
@@ -55,7 +59,7 @@ export function RecordDesk({ desk, embedded = false }: { desk: string; embedded?
     const response = await fetch("/api/studio/records", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, desk, values: next, confirmed }),
+      body: JSON.stringify({ action, desk, values: next, confirmed, workspaceId }),
     })
     const body = (await response.json()) as { summary?: string; pending?: boolean }
     if (body.pending) {
@@ -170,7 +174,7 @@ export function RecordDesk({ desk, embedded = false }: { desk: string; embedded?
             {row.meta ? <p className="text-sm text-ink-soft">{row.meta}</p> : null}
             <p className="mt-1 font-mono text-xs text-ink-soft">{row.id}</p>
             <div className="mt-2 flex flex-wrap gap-3">
-              <button type="button" className="text-xs font-semibold text-signal" onClick={() => setValues((current) => ({ ...current, id: row.id }))}>
+              <button type="button" className="text-xs font-semibold text-signal" onClick={() => setValues({ ...(row.values ?? {}), id: row.id })}>
                 Edit this
               </button>
               <button type="button" className="text-xs font-semibold text-ink-soft" onClick={() => void send("delete", { id: row.id })}>

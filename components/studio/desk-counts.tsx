@@ -1,16 +1,20 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { usePlatform } from "@/components/studio/platform-provider"
 
 type Listed = { id: string; title: string; meta: string }
 
 export function DeskCounts() {
+  const platform = usePlatform()
+  const workspaceId = platform.workspaceId ?? ""
   const [rows, setRows] = useState<Listed[]>([])
   const [note, setNote] = useState("")
 
   useEffect(() => {
     let cancelled = false
-    fetch("/api/studio/records?desk=counts")
+    const workspace = workspaceId ? `&workspace=${encodeURIComponent(workspaceId)}` : ""
+    fetch(`/api/studio/records?desk=counts${workspace}`)
       .then((response) => response.json())
       .then((body: { summary?: string; rows?: Listed[] }) => {
         if (cancelled) return
@@ -23,7 +27,7 @@ export function DeskCounts() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [workspaceId])
 
   if (!rows.length && !note) return null
   return (

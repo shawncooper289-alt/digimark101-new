@@ -20,6 +20,7 @@ function studioRequire(id) {
   if (spec.includes("studio/outbox")) return load("lib/studio/outbox.ts", studioRequire)
   if (spec.includes("studio/access")) return load("lib/studio/access.ts", studioRequire)
   if (spec.includes("studio/apps")) return load("lib/studio/apps.ts", studioRequire)
+  if (spec.includes("tools/registry")) return load("lib/ava/tools/registry.ts", studioRequire)
   throw new Error(spec)
 }
 
@@ -157,6 +158,31 @@ test("linked rows keep the parent id and reject a bad link", async () => {
   assert.match(lesson.rows[0].meta, new RegExp(course.rows[0].id))
   await assert.rejects(() => records.createRecord(store, "owner-1", "course_lessons", { course_id: "not-an-id", title: "Nope", body: "No." }), /id/)
   await assert.rejects(() => records.createRecord(store, "owner-1", "affiliates", { name: "Partner", href: "javascript:alert(1)" }), /http/)
+})
+
+test("a blank order stays at 1 and zero is refused", async () => {
+  const store = records.memoryStore()
+  const parent = "11111111-1111-4111-8111-111111111111"
+  const created = await records.createRecord(store, "owner-1", "course_lessons", { course_id: parent, title: "One", body: "Text", position: "" })
+  assert.equal(created.rows[0].values.position, "1")
+  await assert.rejects(() => records.createRecord(store, "owner-1", "sequences", { campaign_id: parent, subject: "Hi", body: "There", position: "0" }), /at least 1/)
+})
+
+test("the founder reads the selected workspace and a member cannot switch", () => {
+  const client = "22222222-2222-4222-8222-222222222222"
+  assert.equal(access.deskOwnerId({ userId: "founder", founder: true, requested: client }), client)
+  assert.equal(access.deskOwnerId({ userId: "founder", founder: true, requested: "" }), "founder")
+  assert.equal(access.deskOwnerId({ userId: "founder", founder: true, requested: "not-a-uuid" }), "founder")
+  assert.equal(access.deskOwnerId({ userId: "member", founder: false, requested: client }), "member")
+})
+
+test("records.update advertises the fields it writes", () => {
+  const registry = load("lib/ava/tools/registry.ts", studioRequire)
+  const update = registry.toolByName("records.update")
+  for (const key of ["name", "title", "body", "brief", "subject", "headline", "position"]) {
+    assert.ok(update.properties[key], key)
+  }
+  assert.equal(update.required.includes("id"), true)
 })
 
 test("the migration is additive and has no delivered status", () => {

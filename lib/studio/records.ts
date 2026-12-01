@@ -36,7 +36,7 @@ export type RecordDeskSpec = {
 
 export type Row = Record<string, unknown>
 
-export type ListedRow = { id: string; title: string; meta: string; status?: string }
+export type ListedRow = { id: string; title: string; meta: string; status?: string; values: Record<string, string> }
 
 export type Store = {
   list(spec: RecordDeskSpec, ownerId: string): Promise<Row[]>
@@ -291,12 +291,16 @@ function buildPatch(spec: RecordDeskSpec, args: Row, partial: boolean) {
     const raw = args[column.name]
     if (partial && (raw === undefined || raw === null || raw === "")) continue
     if (column.kind === "number") {
-      const parsed = typeof raw === "number" ? raw : Number(typeof raw === "string" ? raw : "")
-      if (!Number.isFinite(parsed)) {
-        if (column.required && !partial) throw new RecordFailure(`${column.label} needs a number.`)
+      const blank = raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")
+      if (blank) {
+        const hasDefault = spec.defaults !== undefined && column.name in spec.defaults
+        if (column.required && !partial && !hasDefault) throw new RecordFailure(`${column.label} needs a number.`)
         continue
       }
+      const parsed = typeof raw === "number" ? raw : Number(raw)
+      if (!Number.isFinite(parsed)) throw new RecordFailure(`${column.label} needs a number.`)
       const whole = Math.round(parsed)
+      if (column.name === "position" && whole < 1) throw new RecordFailure("The order has to be at least 1.")
       if (whole < 0 || whole > 100_000_000) throw new RecordFailure(`${column.label} is out of range.`)
       patch[column.name] = whole
       continue
@@ -330,7 +334,13 @@ function present(row: Row, spec: RecordDeskSpec): ListedRow {
   }
   if (typeof row.amount_cents === "number") bits.push(`${row.amount_cents} cents`)
   if (typeof row.daily_budget_cents === "number") bits.push(`planned ${row.daily_budget_cents} cents, not spent`)
-  return { id: text(row, "id"), title, meta: bits.filter(Boolean).join(" · "), status: text(row, "status") || undefined }
+  const values: Record<string, string> = {}
+  for (const column of spec.columns) {
+    const raw = row[column.name]
+    if (typeof raw === "number" && Number.isFinite(raw)) values[column.name] = String(raw)
+    else if (typeof raw === "string") values[column.name] = raw
+  }
+  return { id: text(row, "id"), title, meta: bits.filter(Boolean).join(" · "), status: text(row, "status") || undefined, values }
 }
 
 function connectorFor(spec: RecordDeskSpec, row: Row | null, env: Env) {
@@ -516,6 +526,7 @@ export async function countWorkspace(store: Store, ownerId: string) {
       id: table,
       title: label,
       meta: count === null ? "Apply supabase/migrations/20261202_studio_desks.sql before this count." : String(count),
+      values: {},
     })
   }
   return { rows, summary: "Counts of saved rows. A missing table is named instead of shown as zero." }

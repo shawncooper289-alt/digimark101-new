@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { seatAllows, seatFor, type StudioSeat } from "@/lib/studio/access"
+import { deskOwnerId, seatAllows, seatFor, type StudioSeat } from "@/lib/studio/access"
 import {
   approveOutbox,
   connectorForDesk,
@@ -17,6 +17,7 @@ import {
 import { supabaseStore } from "@/lib/studio/supabase-store"
 import { clientIp, sameOrigin, tooManyRequests } from "@/lib/http"
 import { isOwnerIdentity } from "@/lib/owner/access"
+import { createSupabaseAdmin } from "@/lib/supabase/admin"
 import { currentUser } from "@/lib/supabase/server"
 
 export const dynamic = "force-dynamic"
@@ -25,11 +26,20 @@ function denied(seat: StudioSeat, min: "member" | "admin" | "owner") {
   return !seatAllows(seat, min)
 }
 
+function workspaceClient(supabase: NonNullable<Awaited<ReturnType<typeof currentUser>>["supabase"]>, userId: string, founder: boolean, requested: string) {
+  const ownerId = deskOwnerId({ userId, founder, requested })
+  if (ownerId === userId) return { client: supabase, ownerId }
+  const admin = createSupabaseAdmin()
+  if (!admin) return { error: "Switching workspaces needs the server key. Nothing was changed." as const }
+  return { client: admin, ownerId }
+}
+
 export async function GET(request: Request) {
   if (tooManyRequests(`records:${clientIp(request)}`, 60)) {
     return NextResponse.json({ ok: false, summary: "Too many requests. Wait a minute and try again.", rows: [] }, { status: 429 })
   }
-  const desk = new URL(request.url).searchParams.get("desk") || ""
+  const url = new URL(request.url)
+  const desk = url.searchParams.get("desk") || ""
   const { supabase, user } = await currentUser()
   if (!supabase || !user) {
     return NextResponse.json({
@@ -39,15 +49,18 @@ export async function GET(request: Request) {
       connector: connectorForDesk(desk, process.env),
     }, { status: 401 })
   }
-  const store = supabaseStore(supabase)
+  const founder = isOwnerIdentity(user)
+  const scoped = workspaceClient(supabase, user.id, founder, url.searchParams.get("workspace") || "")
+  if ("error" in scoped) return NextResponse.json({ ok: false, summary: scoped.error, rows: [] }, { status: 503 })
+  const store = supabaseStore(scoped.client)
   try {
     if (desk === "counts") {
-      const result = await countWorkspace(store, user.id)
+      const result = await countWorkspace(store, scoped.ownerId)
       return NextResponse.json({ ok: true, ...result, outbox: [], connector: null })
     }
     const spec = deskSpec(desk)
     if (!spec) return NextResponse.json({ ok: false, summary: "That desk is not available.", rows: [] }, { status: 404 })
-    const [listed, outbox] = await Promise.all([listRecords(store, user.id, desk), listOutboxRows(store, user.id, desk)])
+    const [listed, outbox] = await Promise.all([listRecords(store, scoped.ownerId, desk), listOutboxRows(store, scoped.ownerId, desk)])
     return NextResponse.json({
       ok: true,
       ...listed,
@@ -78,11 +91,13 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ ok: false, summary: "A valid JSON request is required.", rows: [] }, { status: 400 })
   }
-  const record = body && typeof body === "object" ? (body as { action?: unknown; desk?: unknown; confirmed?: unknown; values?: unknown }) : {}
+  const record = body && typeof body === "object" ? (body as { action?: unknown; desk?: unknown; confirmed?: unknown; values?: unknown; workspaceId?: unknown }) : {}
   const action = typeof record.action === "string" ? record.action : ""
   const desk = typeof record.desk === "string" ? record.desk : ""
   const values = record.values && typeof record.values === "object" ? (record.values as Row) : {}
   const founder = isOwnerIdentity(user)
+  const scoped = workspaceClient(supabase, user.id, founder, typeof record.workspaceId === "string" ? record.workspaceId : "")
+  if ("error" in scoped) return NextResponse.json({ ok: false, summary: scoped.error, rows: [] }, { status: 503 })
   const { data } = await supabase.from("workspace_members").select("role").eq("user_id", user.id)
   const roles = Array.isArray(data) ? data.map((row) => String((row as { role?: string }).role ?? "")) : []
   const seat = seatFor({ founder, signedIn: true, roles })
@@ -98,19 +113,19 @@ export async function POST(request: Request) {
       rows: [],
     })
   }
-  const store = supabaseStore(supabase)
+  const store = supabaseStore(scoped.client)
   try {
     const result =
       action === "create"
-        ? await createRecord(store, user.id, desk, values)
+        ? await createRecord(store, scoped.ownerId, desk, values)
         : action === "update"
-          ? await updateRecord(store, user.id, desk, values)
+          ? await updateRecord(store, scoped.ownerId, desk, values)
           : action === "delete"
-            ? await deleteRecord(store, user.id, desk, values)
+            ? await deleteRecord(store, scoped.ownerId, desk, values)
             : action === "queue"
-              ? await queueRecord(store, user.id, desk, values, process.env)
+              ? await queueRecord(store, scoped.ownerId, desk, values, process.env)
               : action === "approve"
-                ? await approveOutbox(store, user.id, values, process.env)
+                ? await approveOutbox(store, scoped.ownerId, values, process.env)
                 : null
     if (!result) return NextResponse.json({ ok: false, summary: "That action is not available.", rows: [] }, { status: 400 })
     return NextResponse.json({ ok: true, ...result })
