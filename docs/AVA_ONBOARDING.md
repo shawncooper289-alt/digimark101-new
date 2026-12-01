@@ -46,3 +46,9 @@ Social links are copied onto the matching URL column when the text contains an `
 `onboarding_sessions` stores `question_id`, `outcome` (`completed`, `skipped`, `corrected`), and the niche branch. It does not store the answer, the name, or the email. The signed-in user can insert their own rows. Only `is_owner()` can read them. The office list is on avaskye.online → Beta notes.
 
 Use those counts to drop or rewrite questions that testers skip or correct. Do not put the raw answers in that table.
+
+## Beta onboarding function
+
+Signed-in beta seats can also be interviewed by `supabase/functions/beta-onboarding`. The questions, niche branches, and social-link copying match this playbook. The function saves each accepted answer as it goes, into the same `client_onboarding` columns the form uses. Ava's chat still waits for a final yes before she writes. The two paths do not clear a column with a blank value.
+
+The request shape, the seat check, and adjustment history are in [BETA_ONBOARDING.md](./BETA_ONBOARDING.md). A suggestion from this function does not overwrite the saved profile until the seat holder applies it.
