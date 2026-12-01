@@ -160,6 +160,28 @@ test("linked rows keep the parent id and reject a bad link", async () => {
   await assert.rejects(() => records.createRecord(store, "owner-1", "affiliates", { name: "Partner", href: "javascript:alert(1)" }), /http/)
 })
 
+test("clearing an optional field removes it and an omitted field stays", async () => {
+  const store = records.memoryStore()
+  const parent = "11111111-1111-4111-8111-111111111111"
+  const created = await records.createRecord(store, "owner-1", "landing_pages", {
+    name: "Offer",
+    path: "/offer",
+    headline: "Hello",
+    body: "Copy",
+    site_id: parent,
+  })
+  const id = created.rows[0].id
+  await records.updateRecord(store, "owner-1", "landing_pages", { id, headline: "", site_id: "" })
+  const row = store.tables.get("landing_pages")[0]
+  assert.equal(row.headline, "")
+  assert.equal(row.site_id, null)
+  assert.equal(row.body, "Copy")
+  assert.equal(row.path, "/offer")
+  await records.updateRecord(store, "owner-1", "landing_pages", { id, name: "Renamed" })
+  assert.equal(store.tables.get("landing_pages")[0].name, "Renamed")
+  assert.equal(store.tables.get("landing_pages")[0].body, "Copy")
+})
+
 test("a blank order stays at 1 and zero is refused", async () => {
   const store = records.memoryStore()
   const parent = "11111111-1111-4111-8111-111111111111"

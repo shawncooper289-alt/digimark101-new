@@ -289,7 +289,7 @@ function buildPatch(spec: RecordDeskSpec, args: Row, partial: boolean) {
   const patch: Row = {}
   for (const column of spec.columns) {
     const raw = args[column.name]
-    if (partial && (raw === undefined || raw === null || raw === "")) continue
+    if (partial && (raw === undefined || raw === null)) continue
     if (column.kind === "number") {
       const blank = raw === undefined || raw === null || (typeof raw === "string" && raw.trim() === "")
       if (blank) {
@@ -311,7 +311,10 @@ function buildPatch(spec: RecordDeskSpec, args: Row, partial: boolean) {
       continue
     }
     if (column.required && textValue.length < 1) throw new RecordFailure(`${column.label} is required.`)
-    if (!textValue && !column.required) continue
+    if (!textValue && !column.required) {
+      if (partial && raw !== undefined && raw !== null) patch[column.name] = uuidColumns.has(column.name) ? null : ""
+      continue
+    }
     if (column.kind === "select" && column.options && !column.options.includes(textValue)) {
       throw new RecordFailure(`${column.label} is not one of the choices.`)
     }
