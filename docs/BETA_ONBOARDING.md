@@ -130,7 +130,7 @@ A suggestion does not change `client_onboarding`. The seat holder decides:
 { "action": "apply", "suggestion_id": "…" }
 ```
 
-Accept marks `accepted` and does not write the profile. Decline marks `declined` and does not write. Apply writes the proposed text onto the caller's onboarding row and marks `applied`. Applied and declined rows stay as they are. `action` `list` returns up to 50 rows, newest first, with an optional `status` filter.
+Accept marks `accepted` and does not write the profile. Decline marks `declined` and does not write. Apply writes the proposed text onto the caller's onboarding row and marks `applied` in one database transaction (`apply_onboarding_adjustment`). If a decline lands first, the profile is left unchanged. Applied and declined rows stay as they are. One suggestion can name every writable field (the cap is 40). `action` `list` returns up to 50 rows, newest first, with an optional `status` filter.
 
 A direct edit applies immediately, because the seat holder owns the row, and is stored as an `applied` adjustment:
 

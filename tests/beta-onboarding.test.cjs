@@ -98,6 +98,21 @@ function memory(seat, values = {}, extra = {}) {
       row.resolved_at = new Date().toISOString()
       return { data: row, error: null }
     },
+    async applyAdjustment(id) {
+      const row = state.adjustments.find((item) => item.id === id)
+      if (!row) return { data: null, error: { message: "not_found" } }
+      if (row.status === "applied") return { data: { unchanged: true }, error: null }
+      if (row.status !== "pending" && row.status !== "accepted") {
+        return { data: null, error: { message: "conflict" } }
+      }
+      for (const [key, value] of Object.entries(row.proposed_value)) {
+        if (typeof value === "string" && value.trim()) state.values[key] = value
+      }
+      state.skipped = state.skipped.filter((field) => !Object.prototype.hasOwnProperty.call(row.proposed_value, field))
+      row.status = "applied"
+      row.resolved_at = new Date().toISOString()
+      return { data: { unchanged: false }, error: null }
+    },
   }
   return { db, state }
 }
@@ -347,6 +362,42 @@ test("suggestions stay pending until the seat holder applies them", async () => 
   assert.equal(state.values.niche, undefined)
 })
 
+test("apply rechecks the suggestion so a decline wins without writing", async () => {
+  const { db, state } = memory(active, { goals: "a few sales" })
+  const created = await handle(db, { action: "suggest", fields: { goals: "more calls" } }, USER)
+  const id = created.body.suggestion.id
+  const original = db.applyAdjustment
+  db.applyAdjustment = async (suggestionId) => {
+    const row = state.adjustments.find((item) => item.id === suggestionId)
+    if (row && row.status === "pending") row.status = "declined"
+    return original(suggestionId)
+  }
+  const applied = await handle(db, { action: "apply", suggestion_id: id }, USER)
+  assert.equal(applied.status, 409)
+  assert.equal(state.values.goals, "a few sales")
+  assert.equal(state.adjustments.find((row) => row.id === id).status, "declined")
+})
+
+test("every writable field can be saved or suggested in one request", async () => {
+  const many = {}
+  for (const field of flow.WRITABLE_FIELDS) many[field] = `value ${field}`
+  const saved = memory(active)
+  const save = await handle(saved.db, { action: "save", fields: many }, USER)
+  assert.equal(save.status, 200)
+  assert.equal(save.body.saved, true)
+  assert.equal(save.body.history, undefined)
+  assert.equal(saved.state.adjustments.length, 1)
+  assert.equal(saved.state.adjustments[0].field_names.length, flow.WRITABLE_FIELDS.length)
+  assert.equal(saved.state.values.client_name, "value client_name")
+
+  const suggested = memory(active)
+  const suggest = await handle(suggested.db, { action: "suggest", fields: many }, USER)
+  assert.equal(suggest.status, 200)
+  assert.equal(suggest.body.suggestion.field_names.length, flow.WRITABLE_FIELDS.length)
+  assert.equal(suggested.state.values.client_name, undefined)
+  assert.ok(flow.WRITABLE_FIELDS.length <= flow.MAX_ADJUSTMENT_FIELDS)
+})
+
 test("sensitive fields and other people's ids are refused", async () => {
   const { db, state } = memory(active, { client_name: "Sam" })
   const tax = await handle(db, { action: "save", fields: { client_name: "Pat", ein_tax_id: "12-3456789" } }, USER)
@@ -391,6 +442,9 @@ test("the migration and function stay on the caller jwt", () => {
   assert.deepEqual(quoted("writable_fields:", "banned_fields:"), [...flow.WRITABLE_FIELDS])
   assert.deepEqual(quoted("skippable_fields:", "end_skippable_fields"), [...flow.SKIPPABLE_FIELDS])
   assert.deepEqual(quoted("banned_fields:", "begin"), ["ein_tax_id", "business_license_number"])
+  assert.match(sql, /cardinality\(field_names\) between 1 and 40/)
+  assert.match(sql, /apply_onboarding_adjustment/)
+  assert.equal(/between 1 and 12/.test(sql), false)
   assert.match(sql, /enable row level security/i)
   assert.match(sql, /with check \(\(select auth\.uid\(\)\) = user_id\)/)
   assert.match(sql, /suggested_by = 'seat_holder'/)

@@ -129,6 +129,15 @@ function database(supabase: ReturnType<typeof createClient>, userId: string): Be
       if (error) return { data: null, error: classify(error) }
       return { data: asAdjustment(data as Record<string, unknown>), error: null }
     },
+    async applyAdjustment(id: string) {
+      const { data, error } = await supabase.rpc("apply_onboarding_adjustment", { adjustment_id: id })
+      if (error) return { data: null, error: classify(error) }
+      const body = data && typeof data === "object" ? data as Record<string, unknown> : null
+      if (!body || body.ok !== true) {
+        return { data: null, error: { message: body?.code === "not_found" ? "not_found" : "conflict" } }
+      }
+      return { data: { unchanged: body.code === "unchanged" }, error: null }
+    },
   }
 }
 

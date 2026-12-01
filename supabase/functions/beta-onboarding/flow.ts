@@ -27,6 +27,7 @@ const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const STATUSES = new Set(["pending", "accepted", "declined", "applied"])
 
+export const MAX_ADJUSTMENT_FIELDS = 40
 export const WRITABLE_FIELDS = ONBOARDING_TEXT_FIELDS.filter((field) => field !== "ein_tax_id")
 export const SKIPPABLE_FIELDS = WRITABLE_FIELDS.filter((field) => !REQUIRED.has(field))
 const WRITABLE = new Set<string>(WRITABLE_FIELDS)
@@ -95,6 +96,7 @@ export interface BetaDb {
   listAdjustments(status?: AdjustmentStatus): Promise<{ data: AdjustmentRow[]; error: DbError }>
   getAdjustment(id: string): Promise<{ data: AdjustmentRow | null; error: DbError }>
   setAdjustmentStatus(id: string, status: AdjustmentStatus): Promise<{ data: AdjustmentRow | null; error: DbError }>
+  applyAdjustment(id: string): Promise<{ data: { unchanged: boolean } | null; error: DbError }>
 }
 
 export type HandlerResult = { status: number; body: Record<string, unknown> }
@@ -604,19 +606,21 @@ export async function handleBetaOnboarding(db: BetaDb, body: unknown, userId: st
         return { status: 409, body: { error: "That suggestion can no longer be applied.", code: "conflict", seat, suggestion: publicAdjustment(row) } }
       }
       if (seat.kind !== "active") return blocked(profile, seat, "playbook", nextInterview(profile))
-      const proposed: Record<string, string> = {}
-      for (const field of WRITABLE_FIELDS) {
-        const value = row.proposed_value?.[field]
-        if (typeof value === "string" && value.trim() && !SENSITIVE.has(field)) proposed[field] = clip(value)
+      const applied = await db.applyAdjustment(row.id)
+      if (applied.error?.message === "not_found") {
+        return { status: 404, body: { error: "That suggestion was not found.", code: "not_found", seat } }
       }
-      if (!Object.keys(proposed).length) return badRequest("sensitive_field", "That suggestion has no field this function can write.")
-      const wrote = await writeFields(db, profile, proposed, null, { record: false })
-      if (!wrote.ok) return failSave(seat, wrote.error)
-      const updated = await db.setAdjustmentStatus(row.id, "applied")
-      if (updated.error) {
-        return { status: 200, body: { ...playbookPointer(wrote.profile) ?? {}, done: Boolean(wrote.profile.complete), saved: true, history: false, wrote: proposed, seat, suggestion: publicAdjustment(row) } }
+      if (applied.error || !applied.data) {
+        return { status: 409, body: { error: "That suggestion can no longer be applied.", code: "conflict", seat, suggestion: publicAdjustment(row) } }
       }
-      return { status: 200, body: { ...(await statusResponse(db, wrote.profile, seat)).body, saved: !wrote.unchanged, suggestion: publicAdjustment(updated.data ?? { ...row, status: "applied" }) } }
+      const fresh = await db.profile()
+      const nextProfile = fresh.error ? profile : profileFromRow(fresh.data)
+      const suggestion = publicAdjustment({ ...row, status: "applied" })
+      if (applied.data.unchanged) {
+        return { status: 200, body: { ...await peek(nextProfile, seat), saved: false, unchanged: true, suggestion } }
+      }
+      const view = await statusResponse(db, nextProfile, seat)
+      return { status: 200, body: { ...view.body, saved: true, suggestion } }
     }
     const target = action === "accept" ? "accepted" : "declined"
     if (row.status === target) {
@@ -635,6 +639,9 @@ export async function handleBetaOnboarding(db: BetaDb, body: unknown, userId: st
     if (note === "invalid") return badRequest("invalid_shape", "Send the note as text.")
     const changes = readChanges(record)
     if (!changes.ok) return badRequest(changes.code, changes.error)
+    if (Object.keys(changes.values).length > MAX_ADJUSTMENT_FIELDS) {
+      return badRequest("too_many_fields", "Send 40 fields or fewer in one change.")
+    }
     if (seat.kind !== "active") return blocked(profile, seat, "playbook", nextInterview(profile))
     if (action === "suggest") {
       const { names, proposed } = ordered(changes.values)

@@ -2387,9 +2387,14 @@ create table if not exists public.onboarding_adjustments (
   resolved_at timestamptz,
   constraint onboarding_adjustments_suggested_by_check check (suggested_by in ('seat_holder', 'ava')),
   constraint onboarding_adjustments_status_check check (status in ('pending', 'accepted', 'declined', 'applied')),
-  constraint onboarding_adjustments_fields_check check (cardinality(field_names) between 1 and 12),
+  constraint onboarding_adjustments_fields_check check (cardinality(field_names) between 1 and 40),
   constraint onboarding_adjustments_note_check check (note is null or char_length(note) between 1 and 2000)
 );
+
+alter table public.onboarding_adjustments drop constraint if exists onboarding_adjustments_fields_check;
+alter table public.onboarding_adjustments
+  add constraint onboarding_adjustments_fields_check
+  check (cardinality(field_names) between 1 and 40);
 
 alter table public.onboarding_adjustments enable row level security;
 
@@ -2475,7 +2480,7 @@ declare
   proposed_keys text[];
   named_keys text[];
 begin
-  if new.field_names is null or cardinality(new.field_names) < 1 or cardinality(new.field_names) > 12 then
+  if new.field_names is null or cardinality(new.field_names) < 1 or cardinality(new.field_names) > 40 then
     raise exception 'field_names';
   end if;
   if new.field_names && banned or not (new.field_names <@ allowed) then
@@ -2586,3 +2591,135 @@ drop trigger if exists onboarding_adjustments_guard_trg on public.onboarding_adj
 create trigger onboarding_adjustments_guard_trg
   before insert or update on public.onboarding_adjustments
   for each row execute function public.onboarding_adjustments_guard();
+
+-- Apply a suggestion and write the profile in one transaction.
+-- A decline that lands first leaves the profile unchanged. A decline that
+-- lands second sees status applied and is rejected by the guard trigger.
+create or replace function public.apply_onboarding_adjustment(adjustment_id uuid)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  row public.onboarding_adjustments%rowtype;
+  allowed text[] := array[
+    'client_name',
+    'personal_email',
+    'business_email',
+    'business_name',
+    'personal_phone',
+    'business_phone',
+    'business_address',
+    'business_website',
+    'facebook_url',
+    'instagram_url',
+    'google_business_url',
+    'linkedin_url',
+    'tiktok_url',
+    'youtube_url',
+    'x_url',
+    'legal_business_name',
+    'dba_name',
+    'business_type',
+    'privacy_policy_url',
+    'terms_url',
+    'niche',
+    'service_area',
+    'offer',
+    'pricing',
+    'target_customer',
+    'goals',
+    'current_tools',
+    'brand_colors',
+    'logo_note',
+    'booking_hours',
+    'lead_sources',
+    'compliance_notes',
+    'social_profiles',
+    'main_roadblock',
+    'growth_plan'
+  ];
+  banned text[] := array['ein_tax_id', 'business_license_number'];
+  entry record;
+  applied_names text[] := '{}';
+  wrote int;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('ok', false, 'code', 'auth');
+  end if;
+
+  select *
+    into row
+  from public.onboarding_adjustments
+  where id = adjustment_id
+    and user_id = (select auth.uid())
+  for update;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'code', 'not_found');
+  end if;
+
+  if row.status = 'applied' then
+    return jsonb_build_object('ok', true, 'code', 'unchanged', 'status', 'applied');
+  end if;
+
+  if row.status not in ('pending', 'accepted') then
+    return jsonb_build_object('ok', false, 'code', 'conflict', 'status', row.status);
+  end if;
+
+  for entry in
+    select keys.key, keys.value
+    from jsonb_each_text(row.proposed_value) as keys(key, value)
+  loop
+    if entry.key = any (banned) or not (entry.key = any (allowed)) or btrim(entry.value) = '' then
+      continue;
+    end if;
+    applied_names := applied_names || entry.key;
+  end loop;
+
+  if cardinality(applied_names) < 1 then
+    return jsonb_build_object('ok', false, 'code', 'empty');
+  end if;
+
+  insert into public.client_onboarding (user_id)
+  values ((select auth.uid()))
+  on conflict (user_id) do nothing;
+
+  for entry in
+    select keys.key, keys.value
+    from jsonb_each_text(row.proposed_value) as keys(key, value)
+  loop
+    if not (entry.key = any (applied_names)) then
+      continue;
+    end if;
+    execute format(
+      'update public.client_onboarding set %I = $1, updated_at = pg_catalog.now() where user_id = (select auth.uid())',
+      entry.key
+    ) using left(btrim(entry.value), 2000);
+  end loop;
+
+  update public.client_onboarding
+  set skipped_fields = coalesce((
+    select array_agg(field)
+    from unnest(skipped_fields) as field
+    where not (field = any (applied_names))
+  ), '{}'::text[])
+  where user_id = (select auth.uid());
+
+  update public.onboarding_adjustments
+  set status = 'applied'
+  where id = row.id
+    and user_id = (select auth.uid())
+    and status in ('pending', 'accepted');
+  get diagnostics wrote = row_count;
+  if wrote <> 1 then
+    raise exception 'suggestion changed before it could be applied';
+  end if;
+
+  return jsonb_build_object('ok', true, 'code', 'applied', 'status', 'applied');
+end;
+$$;
+
+revoke all on function public.apply_onboarding_adjustment(uuid) from public, anon;
+grant execute on function public.apply_onboarding_adjustment(uuid) to authenticated;
