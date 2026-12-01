@@ -43,3 +43,6 @@ verify_jwt = false
 
 [functions.ava-memory]
 verify_jwt = false
+
+[functions.ava-tts]
+verify_jwt = false
