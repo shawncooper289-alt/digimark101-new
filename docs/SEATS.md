@@ -11,6 +11,10 @@ A seat is a row in `public.seats`. An active seat belongs to a Supabase Auth use
 
 The welcome message is the Supabase Auth magic link. There is no separate mailer. Supabase must be allowed to send email (built-in mailer or custom SMTP).
 
+## Beta onboarding does not claim the seat
+
+`supabase/functions/beta-onboarding` reports the caller's seat as active, pending, or not a beta seat. A pending beta seat stays pending. The signed-in Studio app activates it with `POST /api/beta/claim`, which calls `deliver_seat` when the account exists and the source is beta. The edge function does not call `deliver_seat`. Details are in [BETA_ONBOARDING.md](./BETA_ONBOARDING.md).
+
 ## Customer return URL
 
 Authentication → URL configuration must include:

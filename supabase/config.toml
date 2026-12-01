@@ -43,3 +43,8 @@ verify_jwt = false
 
 [functions.ava-memory]
 verify_jwt = false
+
+# Signed-in beta onboarding. The platform rejects a missing or invalid user JWT
+# before this function runs. The function still calls auth.getUser().
+[functions.beta-onboarding]
+verify_jwt = true
