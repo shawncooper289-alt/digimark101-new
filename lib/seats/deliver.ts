@@ -27,10 +27,12 @@ export async function ensureAuthUser(email: string) {
   return /already|registered|exists/i.test(error.message)
 }
 
-export async function sendStudioInvite(email: string, redirectTo?: string) {
+export type StudioOtpResult = "sent" | "rejected" | "limited" | "unavailable"
+
+async function postStudioOtp(email: string, redirectTo: string | undefined, createUser: boolean): Promise<StudioOtpResult> {
   const url = projectUrl()
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || ""
-  if (!url || !key || !EMAIL.test(email)) return false
+  if (!url || !key || !EMAIL.test(email)) return "unavailable"
   const endpoint = new URL(`${url}/auth/v1/otp`)
   const callback = new URL("/auth/callback", siteOrigin())
   if (redirectTo) {
@@ -46,14 +48,25 @@ export async function sendStudioInvite(email: string, redirectTo?: string) {
     const response = await fetch(endpoint.toString(), {
       method: "POST",
       headers: supabaseKeyHeaders(key, { "Content-Type": "application/json" }),
-      body: JSON.stringify({ email, create_user: true }),
+      body: JSON.stringify({ email, create_user: createUser }),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     })
-    return response.ok
+    if (response.status === 429) return "limited"
+    if (response.ok) return "sent"
+    return "rejected"
   } catch {
-    return false
+    return "unavailable"
   }
+}
+
+export async function sendStudioInvite(email: string, redirectTo?: string) {
+  return (await postStudioOtp(email, redirectTo, true)) === "sent"
+}
+
+/** Sign-in link for an account that already exists. Does not create a user or a seat. */
+export async function sendExistingUserSignIn(email: string) {
+  return postStudioOtp(email, undefined, false)
 }
 
 export async function deliverSeat(input: {

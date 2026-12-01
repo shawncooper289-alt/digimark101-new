@@ -43,6 +43,6 @@ Social links are copied onto the matching URL column when the text contains an `
 
 ## What gets logged
 
-`onboarding_sessions` stores `question_id`, `outcome` (`completed`, `skipped`, `corrected`), and the niche branch. It does not store the answer, the name, or the email. The signed-in user can insert their own rows. Only `is_owner()` can read them. The office list is on avaskye.online → Beta notes.
+`onboarding_sessions` stores `question_id`, `outcome` (`completed`, `skipped`, `corrected`), and the niche branch. It does not store the answer, the name, or the email. The signed-in user can insert their own rows. Only `is_owner()` can read them. The office lists each beta seat on avaskye.online → Beta clients, and the outcome log on Beta notes. The seat card shows whether setup was confirmed, how many summary fields are filled, and a short business summary. Phone, tax id, and street address are not on that card.
 
 Use those counts to drop or rewrite questions that testers skip or correct. Do not put the raw answers in that table.
