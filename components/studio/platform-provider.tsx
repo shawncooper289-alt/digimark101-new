@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { createSupabaseBrowser } from "@/lib/supabase/browser"
 import { applyAction } from "@/lib/platform/reduce"
+import type { StudioSeat } from "@/lib/studio/access"
 import { emptyWorkspace, type Action, type Workspace } from "@/lib/platform/types"
 
 const STORAGE_KEY = "digimark101.preview.v2"
@@ -17,6 +18,7 @@ type PlatformValue = {
   error: string | null
   configured: boolean
   isOwner: boolean
+  seat: StudioSeat
   unrestricted: boolean
   workspaceId: string | null
   workspaceLabel: string
@@ -52,6 +54,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const [configured, setConfigured] = useState(false)
   const [isOwner, setIsOwner] = useState(false)
+  const [seat, setSeat] = useState<StudioSeat>("guest")
   const [unrestricted, setUnrestricted] = useState(false)
   const [workspaceId, setWorkspaceId] = useState<string | null>(null)
   const [workspaceLabel, setWorkspaceLabel] = useState("Your workspace")
@@ -75,6 +78,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       error?: string | null
       configured?: boolean
       isOwner?: boolean
+      seat?: StudioSeat
       unrestricted?: boolean
       workspaceId?: string | null
       workspaceLabel?: string
@@ -88,6 +92,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       setWorkspace({ ...emptyWorkspace(), ...data.workspace })
       setError(data.error ?? null)
       setIsOwner(Boolean(data.isOwner))
+      setSeat(data.seat === "member" || data.seat === "admin" || data.seat === "owner" ? data.seat : "owner")
       setUnrestricted(Boolean(data.unrestricted))
       setWorkspaceId(data.workspaceId ?? null)
       setWorkspaceLabel(data.workspaceLabel || "Your workspace")
@@ -100,6 +105,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     setEmail(null)
     setError(null)
     setIsOwner(false)
+    setSeat("guest")
     setUnrestricted(false)
     setWorkspaceId(null)
     setWorkspaceLabel("Your workspace")
@@ -132,6 +138,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         setEmail(null)
         setWorkspace(emptyWorkspace())
         setIsOwner(false)
+        setSeat("guest")
         setUnrestricted(false)
         setWorkspaceId(null)
         setWorkspaceLabel("Your workspace")
@@ -208,6 +215,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       error,
       configured,
       isOwner,
+      seat,
       unrestricted,
       workspaceId,
       workspaceLabel,
@@ -216,7 +224,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       refresh: () => refresh(),
       switchWorkspace,
     }),
-    [mode, workspace, email, error, configured, isOwner, unrestricted, workspaceId, workspaceLabel, workspaces, run, refresh, switchWorkspace],
+    [mode, workspace, email, error, configured, isOwner, seat, unrestricted, workspaceId, workspaceLabel, workspaces, run, refresh, switchWorkspace],
   )
 
   return <PlatformContext.Provider value={value}>{children}</PlatformContext.Provider>

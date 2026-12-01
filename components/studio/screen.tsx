@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useAvaForm } from "@/components/ava/use-ava-form"
+import { AppGrid } from "@/components/studio/app-grid"
 import { CatalogBoard } from "@/components/studio/catalog-board"
 import { ModuleDesk } from "@/components/studio/module-desk"
 import { usePlatform } from "@/components/studio/platform-provider"
@@ -111,6 +112,7 @@ function Today() {
         ))}
       </dl>
       <p className="mt-4 text-sm text-ink-soft">Counts are this workspace only.</p>
+      <AppGrid />
       <SetupNudge />
     </div>
   )

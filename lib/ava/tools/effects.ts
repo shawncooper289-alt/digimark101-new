@@ -65,6 +65,17 @@ async function countOf(supabase: SupabaseClient, table: string, ownerId: string,
 }
 
 export async function executeTool(supabase: SupabaseClient, spec: ToolSpec, ownerId: string, args: Record<string, unknown>): Promise<{ summary: string; rows: ToolRow[] }> {
+  if (spec.name === "studio.apps" || spec.name.startsWith("records.")) {
+    const { runStudioTool } = await import("@/lib/ava/tools/studio-records")
+    try {
+      return await runStudioTool(supabase, spec.name, ownerId, args)
+    } catch (error) {
+      if (error instanceof Error && "status" in error && typeof error.status === "number") {
+        throw new ToolFailure(error.message, error.status)
+      }
+      throw error
+    }
+  }
   switch (spec.name) {
     case "contacts.list": {
       const data = await rowsOf(supabase.from("contacts").select("id,name,email,company").eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(40))
