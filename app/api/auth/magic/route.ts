@@ -28,5 +28,7 @@ export async function POST(request: Request) {
   if (result === "limited") {
     return NextResponse.json({ error: "Too many emails were sent. Wait a few minutes and try again." }, { status: 429 })
   }
+  // An unknown mailbox is rejected. The same reply avoids confirming whether the account exists.
+  // A server failure is "unavailable" above and is not reported as a sent email.
   return NextResponse.json({ ok: true, message: QUIET })
 }

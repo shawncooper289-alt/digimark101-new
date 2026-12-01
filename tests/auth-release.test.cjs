@@ -92,6 +92,15 @@ test("a return sign-in link does not create a user and stays on the customer cal
   })
   assert.equal(await sendExistingUserSignIn("tester@example.com"), "sent")
   assert.equal(sent.body.create_user, false)
+  const down = load("lib/seats/deliver.ts", {
+    "@/lib/auth/site-url": { publicSiteOrigin: () => "https://www.digimark101.com" },
+    "@/lib/supabase/admin": { createSupabaseAdmin: () => null },
+    "@/lib/supabase/headers": { supabaseKeyHeaders: () => ({}) },
+  }, {
+    process: { env: { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "test-only", NODE_ENV: "production" } },
+    fetch: async () => ({ ok: false, status: 500 }),
+  })
+  assert.equal(await down.sendExistingUserSignIn("tester@example.com"), "unavailable")
   assert.equal(sent.url.searchParams.get("redirect_to"), "https://www.digimark101.com/auth/callback")
   assert.equal(await sendStudioInvite("tester@example.com"), true)
   assert.equal(sent.body.create_user, true)

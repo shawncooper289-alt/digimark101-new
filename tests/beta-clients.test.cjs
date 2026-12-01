@@ -80,6 +80,14 @@ test("beta client cards attach notes and outcomes only for that seat", () => {
   assert.equal(JSON.stringify(view).includes("paid@example.com"), false)
 })
 
+test("activity queries are capped per account", () => {
+  const query = beta.activityQuery("id,user_id,body", "user-1", beta.NOTES_PER_USER)
+  assert.match(query, /user_id=eq\.user-1/)
+  assert.match(query, /limit=40/)
+  assert.equal(query.includes("limit=200"), false)
+  assert.equal(beta.SESSIONS_PER_USER, 80)
+})
+
 test("office beta page stays behind the desk and does not add a public notes API", () => {
   const page = fs.readFileSync("avaskye-online/src/app/(desk)/beta/page.tsx", "utf8")
   const office = fs.readFileSync("avaskye-online/src/lib/beta-office.ts", "utf8")

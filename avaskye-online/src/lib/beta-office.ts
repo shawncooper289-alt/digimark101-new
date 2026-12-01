@@ -3,6 +3,9 @@ import { readOfficeOwner } from "@/lib/office-store"
 import {
   ONBOARDING_SUMMARY_SELECT,
   ONBOARDING_SUMMARY_SELECT_BASIC,
+  NOTES_PER_USER,
+  SESSIONS_PER_USER,
+  activityQuery,
   buildBetaClientView,
   cell,
   summarySelectOmitsSecrets,
@@ -18,6 +21,8 @@ export const OPTIONAL_OWNER_TABLES: readonly string[] = []
 
 const SEAT_COLUMNS = "id,email,plan_key,status,source,is_beta,user_id,invite_sent_at,paypal_subscription_id,updated_at"
 const SEAT_COLUMNS_LEGACY = "id,email,plan_key,status,source,user_id,invite_sent_at,paypal_subscription_id,updated_at"
+const NOTE_COLUMNS = "id,user_id,body,page,created_at"
+const SESSION_COLUMNS = "id,user_id,question_id,outcome,niche,created_at"
 
 function userFilter(userIds: string[]) {
   const ids = [...new Set(userIds.filter(Boolean))]
@@ -50,6 +55,23 @@ async function loadBetaSeats() {
   return { rows: [] as OfficeRow[], unavailable: true }
 }
 
+async function rowsForUsers(table: string, columns: string, userIds: string[], perUser: number) {
+  const ids = [...new Set(userIds.filter(Boolean))]
+  const rows: OfficeRow[] = []
+  let failed = false
+  const width = 8
+  for (let index = 0; index < ids.length; index += width) {
+    const slice = ids.slice(index, index + width)
+    const part = await Promise.all(slice.map(async (id) => {
+      const found = await deskRowsMaybe(table, activityQuery(columns, id, perUser))
+      if (!found) failed = true
+      return found ?? []
+    }))
+    for (const found of part) rows.push(...found)
+  }
+  return { rows, failed }
+}
+
 async function loadOnboarding(userIds: string[]) {
   const filter = userFilter(userIds)
   if (!filter) return { rows: [] as OfficeRow[], unavailable: false }
@@ -75,18 +97,24 @@ export async function loadBetaDesk() {
       adjustments: [],
     }
   }
-  const [seats, notes, sessions] = await Promise.all([
-    loadBetaSeats(),
-    deskRowsMaybe("beta_feedback", "select=id,user_id,body,page,created_at&order=created_at.desc&limit=200"),
-    deskRowsMaybe("onboarding_sessions", "select=id,user_id,question_id,outcome,niche,created_at&order=created_at.desc&limit=300"),
-  ])
+  const seats = await loadBetaSeats()
   const userIds = seats.rows.map((row) => cell(row, "user_id")).filter(Boolean)
+  const [notes, sessions, recentNotes] = await Promise.all([
+    rowsForUsers("beta_feedback", NOTE_COLUMNS, userIds, NOTES_PER_USER),
+    rowsForUsers("onboarding_sessions", SESSION_COLUMNS, userIds, SESSIONS_PER_USER),
+    deskRowsMaybe("beta_feedback", `select=${NOTE_COLUMNS}&order=created_at.desc&limit=40`),
+  ])
   const onboarding = await loadOnboarding(userIds)
+  const known = new Set(userIds)
+  const orphanNotes = (recentNotes ?? []).filter((row) => {
+    const id = cell(row, "user_id")
+    return id && !known.has(id)
+  })
   const view = buildBetaClientView({
     seats: seats.rows,
     onboarding: onboarding.rows,
-    notes: notes ?? [],
-    sessions: sessions ?? [],
+    notes: [...notes.rows, ...orphanNotes],
+    sessions: sessions.rows,
   })
   const adjustments: { table: string; rows: OfficeRow[] }[] = []
   for (const table of OPTIONAL_OWNER_TABLES) {
@@ -96,8 +124,8 @@ export async function loadBetaDesk() {
   return {
     ...view,
     seatsUnavailable: seats.unavailable,
-    notesUnavailable: notes === null,
-    sessionsUnavailable: sessions === null,
+    notesUnavailable: notes.failed,
+    sessionsUnavailable: sessions.failed,
     onboardingUnavailable: onboarding.unavailable,
     adjustments,
   }

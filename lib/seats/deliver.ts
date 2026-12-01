@@ -53,6 +53,7 @@ async function postStudioOtp(email: string, redirectTo: string | undefined, crea
       signal: AbortSignal.timeout(8000),
     })
     if (response.status === 429) return "limited"
+    if (response.status >= 500) return "unavailable"
     if (response.ok) return "sent"
     return "rejected"
   } catch {

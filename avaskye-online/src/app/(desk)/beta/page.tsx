@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { loadBetaDesk } from "@/lib/beta-office"
-import { cell, clip, type BetaClientCard, type BetaNote, type OfficeRow } from "@/lib/beta-clients"
+import { NOTES_PER_USER, SESSIONS_PER_USER, cell, clip, type BetaClientCard, type BetaNote, type OfficeRow } from "@/lib/beta-clients"
 import { readOfficeOwner } from "@/lib/office-store"
 
 export const dynamic = "force-dynamic"
@@ -48,9 +48,11 @@ function ClientCard({ client, summaryHidden }: { client: BetaClientCard; summary
       <p className="mt-3 text-sm text-muted">
         Interview outcomes: {outcomes.completed} completed · {outcomes.skipped} skipped · {outcomes.corrected} corrected
         {outcomes.niches.length ? ` · ${outcomes.niches.join(", ")}` : ""}
+        {outcomes.shown >= SESSIONS_PER_USER ? ` · latest ${SESSIONS_PER_USER}` : ""}
       </p>
       <h2 className="mt-4 text-lg">Notes</h2>
       {noteList(client.notes)}
+      {client.notes.length >= NOTES_PER_USER ? <p className="mt-2 text-sm text-muted">Showing the latest {NOTES_PER_USER} notes from this account.</p> : null}
     </li>
   )
 }

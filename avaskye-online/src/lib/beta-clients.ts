@@ -22,6 +22,14 @@ export const HIDDEN_ONBOARDING_FIELDS = [
   "business_address",
 ] as const
 
+/** Latest rows kept for one beta account. The cap is per user, not across the whole desk. */
+export const NOTES_PER_USER = 40
+export const SESSIONS_PER_USER = 80
+
+export function activityQuery(columns: string, userId: string, limit: number) {
+  return `select=${columns}&user_id=eq.${encodeURIComponent(userId)}&order=created_at.desc&limit=${limit}`
+}
+
 export const COMPLETENESS_FIELDS = [
   "client_name",
   "business_name",
@@ -61,6 +69,7 @@ export type OutcomeTally = {
   skipped: number
   corrected: number
   niches: string[]
+  shown: number
 }
 
 export type BetaClientCard = {
@@ -127,7 +136,7 @@ export function tallyOutcomes(rows: OfficeRow[]): OutcomeTally {
     const niche = cell(row, "niche")
     if (niche) niches.add(niche)
   }
-  return { completed, skipped, corrected, niches: [...niches] }
+  return { completed, skipped, corrected, niches: [...niches], shown: rows.length }
 }
 
 function asNote(row: OfficeRow): BetaNote {
