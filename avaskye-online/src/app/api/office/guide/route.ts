@@ -56,19 +56,25 @@ function priorTurns(input: unknown): Turn[] {
       const turn = item as { role?: unknown; content?: unknown }
       return (turn.role === "user" || turn.role === "assistant") && typeof turn.content === "string" && turn.content.trim().length > 0 && turn.content.length < 800
     })
-    .slice(-12)
+    .slice(-16)
+}
+
+function setupProgress(history: Turn[]): { asked: Set<string>; next: string | null; complete: boolean } {
+  const said = history.filter((turn) => turn.role === "assistant").map((turn) => turn.content || "").join("\n")
+  const asked = new Set(SETUP_STEPS.filter((step) => said.includes(step)))
+  const next = SETUP_STEPS.find((step) => !asked.has(step)) || null
+  return { asked, next, complete: !next }
 }
 
 function offlineReply(message: string, history: Turn[]) {
-  const said = history.filter((turn) => turn.role === "assistant").map((turn) => turn.content || "").join("\n")
   const lower = message.toLowerCase()
   const starting = /set up|setup|free account|get started|i(?:'|’)m new|help me start/.test(lower)
-  const underway = SETUP_STEPS.some((step) => said.includes(step))
+  const progress = setupProgress(history)
+  const underway = progress.asked.size > 0
   if (!starting && !underway) return null
-  const next = SETUP_STEPS.find((step) => !said.includes(step))
-  if (!next) return "That's enough for now. I can open the login whenever you want."
-  if (starting && !said.includes(SETUP_STEPS[0])) return SETUP_STEPS[0]
-  return next
+  if (progress.complete) return "That's everything I need for the free account. I can open the login whenever you want."
+  if (starting && progress.asked.size === 0) return SETUP_STEPS[0]
+  return progress.next
 }
 
 function naturalize(reply: string) {
@@ -123,6 +129,13 @@ async function liveReply(message: string, snap: Awaited<ReturnType<typeof deskSn
     if (summary) websiteContext = `\n\nWebsite summary (from ${url}): ${summary}\nUse this to understand the niche, products, prices, and positioning. Do not invent details that are not in the summary.`
   }
 
+  const progress = setupProgress(history)
+  const setupInstruction = progress.complete
+    ? "The free-account setup questions are already complete. Do not ask any of them again."
+    : progress.next
+      ? `If a free-account setup is underway, the ONLY next question you may ask is: "${progress.next}". Do not ask any earlier question and do not skip ahead.`
+      : "If he asks to set up a free account, start with the first question only."
+
   const system = `You are Ava Skye, sitting with Shawn in Ava's Skye Studio on avaskye.online. This is his personal desktop. You are live, in character, and fully capable. Your name is pronounced AY-vuh.
 
 How you talk:
@@ -133,6 +146,8 @@ You already know him as Shawn. NEVER ask "What should I call you?" or for his na
 When the request is a marketing task, run Instant Decomposition silently: stage → spine step → hours/cash → the one thing slowing the business down → draft or exact next action. Collapse multi-idea requests. Everything else goes on the kill list. Do not say bottleneck.
 Hard rules never relax: no unauthorized spend or connects, no harm to Shawn or the brand, drafts stay drafts until he confirms.
 ${BANNED_LINE_RULE}
+
+${setupInstruction}
 
 Operator functions (always active on this desk):
 - Proactive daily and weekly brief when he opens the desk or asks what is happening.
@@ -160,8 +175,7 @@ Desk snapshot (use only these numbers):
 
 Social desk is free organic only.
 ${socialHint(message)}${websiteContext}
-
-If he asks to set up a free account or is new, ask the next unanswered question naturally. Do not announce a process.`
+`
 
   const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
     { role: "system", content: system },
