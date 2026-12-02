@@ -12,8 +12,11 @@ const RELAXED = [
 ]
 const PROFESSIONAL = { id: "professional", src: "/ava/float-professional.png", label: "Professional" }
 const POSITION_KEY = "avaskye.ava.position"
+const HISTORY_KEY = "avaskye.ava.history"
+const INITIAL_REPLY = "Hey Shawn. What can I help you with?"
 
 type Point = { x: number; y: number }
+type Turn = { role: "user" | "assistant"; content: string }
 
 function officeLook(visitor: boolean) {
   if (visitor) return PROFESSIONAL
@@ -30,13 +33,32 @@ function clamp(point: Point, width: number, height: number): Point {
   }
 }
 
+function loadHistory(): Turn[] {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as Turn[]
+    return Array.isArray(parsed) ? parsed.filter((t) => t && (t.role === "user" || t.role === "assistant") && typeof t.content === "string").slice(-16) : []
+  } catch {
+    return []
+  }
+}
+
+function saveHistory(turns: Turn[]) {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(turns.slice(-16)))
+  } catch {
+    // Storage blocked; in-memory history still works for this session.
+  }
+}
+
 export function AvaFloat() {
   const [open, setOpen] = useState(false)
   const [visitor, setVisitor] = useState(false)
   const [text, setText] = useState("")
-  const [reply, setReply] = useState(omitBannedLine("Hey Shawn. What can I help you with?"))
+  const [reply, setReply] = useState(INITIAL_REPLY)
   const [pending, setPending] = useState(false)
-  const [history, setHistory] = useState<{ role: "user" | "assistant"; content: string }[]>([])
+  const [history, setHistory] = useState<Turn[]>([])
   const [point, setPoint] = useState<Point | null>(null)
   const [voiceOn, setVoiceOn] = useState(true)
   const [textOnly, setTextOnly] = useState(false)
@@ -48,6 +70,15 @@ export function AvaFloat() {
   useEffect(() => {
     historyRef.current = history
   }, [history])
+
+  useEffect(() => {
+    const loaded = loadHistory()
+    if (loaded.length) {
+      setHistory(loaded)
+      const lastAssistant = [...loaded].reverse().find((t) => t.role === "assistant")
+      if (lastAssistant) setReply(omitBannedLine(lastAssistant.content))
+    }
+  }, [])
 
   useEffect(() => {
     fetch("/api/office/appearance")
@@ -81,7 +112,7 @@ export function AvaFloat() {
       const starter = `set up my free account for ${email}`
       setText("")
       setPending(true)
-      const starterTurn = { role: "user" as const, content: starter }
+      const starterTurn: Turn = { role: "user", content: starter }
       fetch("/api/office/guide", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -89,9 +120,13 @@ export function AvaFloat() {
       })
         .then((response) => response.json())
         .then((data: { reply?: string; error?: string }) => {
-          const next = omitBannedLine(data.reply || data.error || "Hey Shawn. What can I help you with?")
+          const next = omitBannedLine(data.reply || data.error || INITIAL_REPLY)
           setReply(next)
-          setHistory((prev) => [...prev, starterTurn, { role: "assistant" as const, content: next }].slice(-8))
+          setHistory((prev) => {
+            const updated = [...prev, starterTurn, { role: "assistant" as const, content: next }].slice(-16)
+            saveHistory(updated)
+            return updated
+          })
           void speakReply(next, true, setDeviceNote)
         })
         .catch(() => setReply("I missed that. Try again?"))
@@ -169,7 +204,11 @@ export function AvaFloat() {
       const data = (await response.json()) as { reply?: string; error?: string }
       const next = omitBannedLine(response.ok ? data.reply || "Okay." : data.error || "I didn't catch that.")
       setReply(next)
-      setHistory((prev) => [...prev, { role: "user" as const, content: message }, { role: "assistant" as const, content: next }].slice(-8))
+      setHistory((prev) => {
+        const updated = [...prev, { role: "user" as const, content: message }, { role: "assistant" as const, content: next }].slice(-16)
+        saveHistory(updated)
+        return updated
+      })
       if (response.ok) setText("")
       await speakReply(next, aloud || (voiceOn && !textOnly), setDeviceNote)
     } catch {
