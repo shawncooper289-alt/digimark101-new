@@ -13,6 +13,14 @@ export function supabaseKeyHeaders(key: string, extra: Record<string, string> = 
 
 type TokenBag = { access: string; refresh: string; exp: number }
 
+export function officeProjectHost() {
+  try {
+    return new URL(officeConfig().url).host
+  } catch {
+    return ""
+  }
+}
+
 export function ownerEmails() {
   return (process.env.OWNER_EMAIL || "")
     .split(/[,;\s]+/)

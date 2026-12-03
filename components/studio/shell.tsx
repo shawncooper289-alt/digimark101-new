@@ -109,9 +109,14 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {platform.mode === "account" ? (
-              <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>
-                Sign out
-              </button>
+              <>
+                <Link href="/reset-password" className="btn btn-ghost">
+                  Password
+                </Link>
+                <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>
+                  Sign out
+                </button>
+              </>
             ) : (
               <Link href="/login" className="btn btn-signal">
                 Sign in
