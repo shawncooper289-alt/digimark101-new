@@ -55,6 +55,7 @@ export function MembershipPicker({ offers, unrestricted = false }: { offers: Mem
   const [sdkError, setSdkError] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [stripeLoading, setStripeLoading] = useState(false)
   const selected = offers.plans.find((plan) => plan.key === selectedKey) ?? offers.plans[0]
   const checkoutReady = Boolean(offers.sdkSrc && offers.mode && selected?.planId)
 
@@ -125,6 +126,28 @@ export function MembershipPicker({ offers, unrestricted = false }: { offers: Mem
     }
   }, [router, sdkReady, selected?.planId, userId])
 
+  async function startStripeCheckout() {
+    if (!selected) return
+    setStripeLoading(true)
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planKey: selected.key }),
+      })
+      const data = await res.json()
+      if (data.url) {
+        window.location.href = data.url
+      } else {
+        alert("Stripe checkout is not ready. Check that STRIPE_SECRET_KEY is set.")
+      }
+    } catch {
+      alert("Could not start card checkout. Try again or use PayPal.")
+    } finally {
+      setStripeLoading(false)
+    }
+  }
+
   if (!selected) return null
 
   return (
@@ -134,7 +157,7 @@ export function MembershipPicker({ offers, unrestricted = false }: { offers: Mem
         One membership. A month-to-month starter, or three studio terms.
       </h2>
       <p className="mt-4 max-w-2xl text-ink-soft">
-        DigiMark101 Membership renews automatically in USD until you cancel it in PayPal. Founding rates run through January 31, 2027, then the regular price applies to new checkouts. People who join before then stay on the rate they paid. Ad spend is not included. The proposal packages above stay quoted.
+        DigiMark101 Membership renews automatically in USD until you cancel it in PayPal or Stripe. Founding rates run through January 31, 2027, then the regular price applies to new checkouts. People who join before then stay on the rate they paid. Ad spend is not included. The proposal packages above stay quoted.
       </p>
       <div className="mt-8 grid gap-4 md:grid-cols-2">
         <div className="rounded-[1.5rem] border border-ink/10 bg-card p-6">
@@ -213,13 +236,13 @@ export function MembershipPicker({ offers, unrestricted = false }: { offers: Mem
           {selected.name} · {selected.amountLabel}
         </h3>
         <p className="mt-2 text-sm text-ink-soft">
-          Billed {selected.cadence}. {selected.key === "starter" ? "Month to month. Cancel in PayPal before the next renewal." : selected.savingsPercent > 0 ? `About ${selected.savingsPercent}% off the monthly studio rate.` : "This is the monthly studio rate."} {selected.listLabel ? `Founding rate. New checkouts after January 31, 2027 pay ${selected.listLabel}.` : ""}
+          Billed {selected.cadence}. {selected.key === "starter" ? "Month to month. Cancel in PayPal or Stripe before the next renewal." : selected.savingsPercent > 0 ? `About ${selected.savingsPercent}% off the monthly studio rate.` : "This is the monthly studio rate."} {selected.listLabel ? `Founding rate. New checkouts after January 31, 2027 pay ${selected.listLabel}.` : ""}
         </p>
         {unrestricted || !(offers.mode === "sandbox" && checkoutReady) ? null : (
-          <p className="mt-3 text-sm font-semibold text-signal">Sandbox checkout. This button will not charge a live PayPal account.</p>
+          <p className="mt-3 text-sm font-semibold text-signal">Sandbox checkout. These buttons will not charge a live account.</p>
         )}
         {unrestricted ? null : authReady && userId ? (
-          <p className="mt-3 text-sm text-ink-soft">You are signed in, so this membership will be linked to your studio account when PayPal confirms it.</p>
+          <p className="mt-3 text-sm text-ink-soft">You are signed in, so this membership will be linked to your studio account when payment confirms.</p>
         ) : null}
         {unrestricted ? null : authReady && !userId ? (
           <p className="mt-3 text-sm text-ink-soft">Sign in first if this membership should attach to your studio account. You can still subscribe as a guest.</p>
@@ -229,29 +252,39 @@ export function MembershipPicker({ offers, unrestricted = false }: { offers: Mem
           <p className="mt-5 rounded-2xl bg-mist px-4 py-3 text-sm font-semibold" role="status">
             Owner access is open. Seats, workspaces, and accounts are not limited, and this membership is not a billing gate.
           </p>
-        ) : checkoutReady && offers.sdkSrc ? (
-          <>
-            <Script src={offers.sdkSrc} strategy="afterInteractive" onLoad={() => setSdkReady(true)} onError={() => setSdkError(true)} />
-            <div id="paypal-membership-button" className="mt-5 min-h-12" />
-            {sdkError ? (
-              <p className="mt-3 text-sm text-ink-soft" role="status">
-                PayPal did not load. Refresh the page, or request a proposal and we will send a payment link.
-              </p>
-            ) : null}
-          </>
         ) : (
-          <>
-            <p className="mt-5 rounded-2xl bg-mist px-4 py-3 text-sm font-semibold" role="status">
-              {offers.login === "rejected"
-                ? "PayPal did not accept the saved login on live or sandbox. The Client ID and Secret need to be a matching pair from the same app."
-                : offers.mode === null
-                ? "PayPal checkout needs PAYPAL_ENV set to sandbox or live, plus a plan id."
-                : "PayPal plan ids are not on this server yet, so the subscribe button is hidden."}
-            </p>
-            <RequestAccess planKey={selected.key} planName={selected.name} />
-          </>
+          <div className="mt-5 space-y-3">
+            <button
+              type="button"
+              onClick={startStripeCheckout}
+              disabled={stripeLoading}
+              className="btn btn-signal w-full"
+            >
+              {stripeLoading ? "Starting card checkout…" : "Pay with card (Stripe)"}
+            </button>
+
+            {checkoutReady && offers.sdkSrc ? (
+              <>
+                <Script src={offers.sdkSrc} strategy="afterInteractive" onLoad={() => setSdkReady(true)} onError={() => setSdkError(true)} />
+                <div id="paypal-membership-button" className="min-h-12" />
+                {sdkError ? (
+                  <p className="text-sm text-ink-soft" role="status">
+                    PayPal did not load. Refresh the page, or use the card option above.
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="rounded-2xl bg-mist px-4 py-3 text-sm font-semibold" role="status">
+                {offers.login === "rejected"
+                  ? "PayPal did not accept the saved login. Card checkout still works if Stripe is configured."
+                  : offers.mode === null
+                  ? "PayPal checkout needs PAYPAL_ENV set. Card checkout is available separately."
+                  : "PayPal plan ids are not set. Use the card button above."}
+              </p>
+            )}
+          </div>
         )}
-        <p className="mt-4 text-sm text-ink-soft">Cancel anytime in PayPal. Cancelling stops the next renewal. It does not start a project by itself.</p>
+        <p className="mt-4 text-sm text-ink-soft">Cancel anytime in PayPal or Stripe. Cancelling stops the next renewal. It does not start a project by itself.</p>
       </div>
     </section>
   )
