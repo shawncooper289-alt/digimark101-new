@@ -30,23 +30,36 @@ export async function POST(request: Request) {
     const admin = createSupabaseAdmin()
     if (!admin) return NextResponse.json({ error: "no admin" }, { status: 500 })
 
-    // Minimal recording — extend subscriptions table with stripe_subscription_id if needed
-    const session = event.data.object as Stripe.Checkout.Session | Stripe.Subscription
-    const subId = "subscription" in session ? (session.subscription as string) : (session as Stripe.Subscription).id
-    const userId = session.metadata?.user_id || session.client_reference_id || null
-    const planKey = session.metadata?.plan_key || null
+    const obj = event.data.object
+    let subId: string | null = null
+    let userId: string | null = null
+    let planKey: string | null = null
 
-    await admin.from("subscriptions").upsert(
-      {
-        paypal_subscription_id: `stripe_${subId}`, // reuse unique column until migration
-        owner_id: userId,
-        plan_key: planKey,
-        status: event.type === "customer.subscription.deleted" ? "CANCELLED" : "ACTIVE",
-        last_event_type: event.type,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "paypal_subscription_id" },
-    )
+    if (event.type === "checkout.session.completed") {
+      const session = obj as Stripe.Checkout.Session
+      subId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id ?? null
+      userId = session.metadata?.user_id || session.client_reference_id || null
+      planKey = session.metadata?.plan_key || null
+    } else {
+      const subscription = obj as Stripe.Subscription
+      subId = subscription.id
+      userId = subscription.metadata?.user_id || null
+      planKey = subscription.metadata?.plan_key || null
+    }
+
+    if (subId) {
+      await admin.from("subscriptions").upsert(
+        {
+          paypal_subscription_id: `stripe_${subId}`,
+          owner_id: userId,
+          plan_key: planKey,
+          status: event.type === "customer.subscription.deleted" ? "CANCELLED" : "ACTIVE",
+          last_event_type: event.type,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "paypal_subscription_id" },
+      )
+    }
   }
 
   return NextResponse.json({ received: true })
