@@ -4,6 +4,7 @@ import { avaSkillBrief } from "@/lib/ava/knowledge-base"
 import { extractUrl, readWebsite } from "@/lib/ava/website"
 import { openAiChat, openAiEnv, OPENAI_FAILED_MESSAGE, OPENAI_MISSING_CLIENT } from "@/lib/openai/server"
 import { membershipFacts } from "@/lib/paypal/plans"
+import { studioAppsBrief } from "@/lib/studio/apps"
 import { caseStudies, packages, services, site } from "@/lib/site"
 
 export type ChatTurn = { role: "user" | "assistant"; content: string }
@@ -90,7 +91,7 @@ function studioBrief() {
   const workLines = caseStudies
     .map((study) => `${study.title}: placeholder only. ${study.summary}`)
     .join("\n")
-  return `Studio facts:\n${serviceLines}\n\nPackages:\n${packageLines}\n\nMembership (public, PayPal, auto-renewing):\n${membershipFacts()}\n\nAccount links: Create an account at ${site.url}/signup. Sign in at ${site.url}/login. Reset a password at ${site.url}/forgot-password. If someone asks where to create an account or sign up, give ${site.url}/signup. Do not say you have no link.\n\nWork:\n${workLines}`
+  return `Studio facts:\n${serviceLines}\n\nPackages:\n${packageLines}\n\nMembership (public, PayPal, auto-renewing):\n${membershipFacts()}\n\nAccount links: Create an account at ${site.url}/signup. Sign in at ${site.url}/login. Reset a password at ${site.url}/forgot-password. If someone asks where to create an account or sign up, give ${site.url}/signup. Do not say you have no link.\n\nWork:\n${workLines}\n\n${studioAppsBrief()}`
 }
 
 export function sanitizeTurns(input: unknown): ChatTurn[] | null {
