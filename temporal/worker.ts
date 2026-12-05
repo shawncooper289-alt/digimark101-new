@@ -1,0 +1,40 @@
+/**
+ * Temporal Worker for DigiMark101 seven-model plays.
+ * Run with: npx tsx temporal/worker.ts
+ * Requires TEMPORAL_ADDRESS, TEMPORAL_NAMESPACE, TEMPORAL_API_KEY
+ * and AI_GATEWAY_API_KEY (or OPENAI_API_KEY for BYOK).
+ */
+
+import { NativeConnection, Worker } from "@temporalio/worker"
+import { AiSdkPlugin } from "@temporalio/vercel-ai-sdk"
+import { gateway } from "@ai-sdk/gateway"
+
+async function run() {
+  const connection = await NativeConnection.connect({
+    address: process.env.TEMPORAL_ADDRESS,
+    apiKey: process.env.TEMPORAL_API_KEY,
+  })
+
+  const worker = await Worker.create({
+    connection,
+    namespace: process.env.TEMPORAL_NAMESPACE || "digimark101",
+    taskQueue: "digimark101-plays",
+    workflowsPath: require.resolve("./play-workflow"),
+    activities: {
+      // SpecialistActivity is defined in play-workflow.ts for now;
+      // move to a dedicated activities file when expanding.
+    },
+    plugins: [
+      new AiSdkPlugin({
+        modelProvider: gateway, // routes through Vercel AI Gateway
+      }),
+    ],
+  })
+
+  await worker.run()
+}
+
+run().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
