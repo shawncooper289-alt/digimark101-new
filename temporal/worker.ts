@@ -11,13 +11,13 @@ import { gateway } from "@ai-sdk/gateway"
 
 async function run() {
   const connection = await NativeConnection.connect({
-    address: process.env.TEMPORAL_ADDRESS,
+    address: process.env.TEMPORAL_ADDRESS || "quickstart-shawncoop-c2b735f9.nixxq.tmprl.cloud:7233",
     apiKey: process.env.TEMPORAL_API_KEY,
   })
 
   const worker = await Worker.create({
     connection,
-    namespace: process.env.TEMPORAL_NAMESPACE || "digimark101",
+    namespace: process.env.TEMPORAL_NAMESPACE || "quickstart-shawncoop-c2b735f9",
     taskQueue: "digimark101-plays",
     workflowsPath: require.resolve("./play-workflow"),
     activities: {
