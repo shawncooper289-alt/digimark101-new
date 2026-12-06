@@ -7,6 +7,7 @@ import { sanitizeTurns } from "@/lib/ava/respond"
 import { clientIp, sameOrigin, tooManyRequests } from "@/lib/http"
 import { intakeFromAva } from "@/lib/leads/engine"
 import type { Roster } from "@/lib/platform/types"
+import { startPlayWorkflow } from "@/lib/temporal/client"
 
 export async function handleAvaPost(request: Request) {
   if (!sameOrigin(request)) {
@@ -36,6 +37,32 @@ export async function handleAvaPost(request: Request) {
     return NextResponse.json({ error: "Send a message between 1 and 4000 characters." }, { status: 400 })
   }
 
+  const userText = turns
+    .filter((turn) => turn.role === "user")
+    .map((turn) => turn.content)
+    .join("\n")
+    .slice(0, 4000)
+
+  // Multi-step play detection: start Temporal workflow for durable completion
+  const isMultiStep = /delegate|specialist|research|write|build|campaign|funnel|play/i.test(userText)
+  if (isMultiStep && process.env.TEMPORAL_API_KEY) {
+    try {
+      const started = await startPlayWorkflow({
+        ownerId: typeof record.workspaceId === "string" ? record.workspaceId : "unknown",
+        playId: `ava-${Date.now()}`,
+        brief: userText,
+        specialistIds: ["research", "copy", "pages", "email", "social", "qa"],
+      })
+      return NextResponse.json({
+        text: `Ava has started a durable play. Workflow ${started.workflowId} is running to completion via Temporal.`,
+        mode: "temporal",
+        workflowId: started.workflowId,
+      })
+    } catch {
+      // Fall through to normal Ava reply if Temporal is unavailable
+    }
+  }
+
   const pageFields = Array.isArray(record.pageFields) ? record.pageFields.filter((item): item is string => typeof item === "string").slice(0, 20) : []
   const rosterHint = rosterFromClient(record.roster)
   const reply = await answerAva({
@@ -47,11 +74,6 @@ export async function handleAvaPost(request: Request) {
     pageContext: parsePageContext(record.pageContext),
     workspaceId: typeof record.workspaceId === "string" ? record.workspaceId : "",
   })
-  const userText = turns
-    .filter((turn) => turn.role === "user")
-    .map((turn) => turn.content)
-    .join("\n")
-    .slice(0, 4000)
   try {
     await intakeFromAva(userText)
   } catch {
