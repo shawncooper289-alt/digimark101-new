@@ -7,7 +7,10 @@
 
 import { NativeConnection, Worker } from "@temporalio/worker"
 import { AiSdkPlugin } from "@temporalio/vercel-ai-sdk"
-import { gateway } from "@ai-sdk/gateway"
+import { gateway } from "ai"
+import { createRequire } from "node:module"
+
+const require = createRequire(import.meta.url)
 
 async function run() {
   const connection = await NativeConnection.connect({

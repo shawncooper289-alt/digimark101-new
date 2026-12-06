@@ -11,17 +11,16 @@
     "worker": "tsx temporal/worker.ts"
   },
   "dependencies": {
-    "@ai-sdk/gateway": "^1.0.0",
     "@radix-ui/react-avatar": "^1.2.6",
     "@radix-ui/react-scroll-area": "^1.2.18",
     "@radix-ui/react-toast": "^1.2.23",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "@temporalio/client": "^1.11.0",
+    "@temporalio/vercel-ai-sdk": "^1.0.0",
     "@temporalio/worker": "^1.11.0",
     "@temporalio/workflow": "^1.11.0",
-    "@temporalio/vercel-ai-sdk": "^1.0.0",
-    "ai": "^4.0.0",
+    "ai": "^7.1.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.48.0",
@@ -42,5 +41,9 @@
     "eslint-config-next": "16.3.6",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "type": "module",
+  "engines": {
+    "node": "24.x"
   }
 }
