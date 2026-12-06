@@ -4,8 +4,7 @@
  * Uses the AI SDK. Falls back gracefully if the key is missing.
  */
 
-import { generateText, streamText } from "ai"
-import { gateway } from "@ai-sdk/gateway"
+import { generateText, streamText, gateway } from "ai"
 
 const GATEWAY_KEY = process.env.AI_GATEWAY_API_KEY
 
@@ -27,9 +26,9 @@ export async function callModel(input: {
   try {
     const result = await generateText({
       model: gateway(input.modelId),
-      system: input.system,
+      instructions: input.system,
       prompt: input.prompt,
-      maxTokens: input.maxTokens ?? 1024,
+      maxOutputTokens: input.maxTokens ?? 1024,
     })
     return { ok: true as const, text: result.text, usage: result.usage }
   } catch (err) {
@@ -48,7 +47,7 @@ export async function streamModel(input: {
 
   const result = streamText({
     model: gateway(input.modelId),
-    system: input.system,
+    instructions: input.system,
     prompt: input.prompt,
   })
 
