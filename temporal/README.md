@@ -11,7 +11,8 @@ Durable workflows for Ava Skye's guidance flow.
    - `TEMPORAL_TASK_QUEUE` (default: `digimark101-ava`)
    - `OPENAI_API_KEY`
    - `OPENAI_MODEL` (optional)
-   - Supabase service role key when activities write to the database.
+   - `NEXT_PUBLIC_SUPABASE_URL` or `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY` (required for persistence)
 
 3. Install and start the worker:
 
@@ -22,11 +23,13 @@ npm start
 
 ## Workflows
 
-- `avaGuidanceWorkflow` — walks a client through stages 1–3 (offer → validation → page) and records assets.
+- `avaGuidanceWorkflow` — walks a client through stages 1–3 (offer → validation → page) and records assets in `client_memory`.
 - `confirmSaveWorkflow` — starter for the confirm-before-save pattern.
+
+Stage is stored as `memory_key = 'current_stage'`. Drafts are stored as `memory_key = 'draft_<type>'`.
 
 The Vercel project `digimark-temporal-worker` is linked to this directory. For production long-running workers, run this process on Railway, Render, a VM, or Temporal Cloud managed workers. Vercel can host a lightweight trigger or starter endpoint.
 
-## Next
+## Persistence
 
-Wire the activities to Supabase (service role) so stage advances and drafts are persisted under the correct workspace.
+Activities use the Supabase service role to upsert into `public.client_memory`. The signed-in user sees their own rows via RLS; the owner and service role can read everything.
