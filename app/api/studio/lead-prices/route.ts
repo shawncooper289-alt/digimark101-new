@@ -8,7 +8,7 @@ export const runtime = "nodejs"
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: "Cross-origin request blocked." }, { status: 403 })
-  if (tooManyRequests(`lead-price:${clientIp(request)}`, 20)) return Response.json({ error: "Too many requests." }, { status: 429 })
+  if (await tooManyRequests(`lead-price:${clientIp(request)}`, 20)) return Response.json({ error: "Too many requests." }, { status: 429 })
   const { user } = await currentUser()
   if (!isOwnerIdentity(user)) return Response.json({ error: "Only the owner can set lead prices." }, { status: 403 })
   let body: { niche?: unknown; amount?: unknown; packSize?: unknown }

@@ -7,7 +7,7 @@ export const runtime = "nodejs"
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: "Cross-origin request blocked." }, { status: 403 })
-  if (tooManyRequests(`lead-checkout:${clientIp(request)}`, 20)) return Response.json({ error: "Too many requests." }, { status: 429 })
+  if (await tooManyRequests(`lead-checkout:${clientIp(request)}`, 20)) return Response.json({ error: "Too many requests." }, { status: 429 })
   const { user } = await currentUser()
   if (!user) return Response.json({ error: "Sign in before buying a list. The leads go into your workspace." }, { status: 401 })
   let body: { sku?: unknown }
