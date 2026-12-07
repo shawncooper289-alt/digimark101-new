@@ -44,3 +44,9 @@ Founder office (add the same paths under both hosts if the office should connect
 `<provider>` is `facebook`, `instagram`, `linkedin`, `x`, `tiktok`, `youtube`, or `google`.
 
 Set the same variables on the digimark101.com project and the avaskye.online project. The office project root directory is `avaskye-online`.
+
+## Incoming Meta messages
+
+Facebook Messenger → Ava uses a separate signed webhook, not these OAuth posting
+connections. See [Meta webhook setup](META_WEBHOOK.md) for the callback, database
+migration, production variables, Page subscription, and end-to-end test.
