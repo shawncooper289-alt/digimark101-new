@@ -52,7 +52,7 @@ export const audiencePaths = [
     name: "Local businesses",
     href: "/agency/small-business",
     cta: "Digital marketing for small businesses",
-    body: "You have one offer and you want people to find it and take the next step. Search, ads, the site, and email are the map. Calling and texting from inside the app are not connected yet.",
+    body: "You have one offer and you want people to find it and take the next step. Search, ads, the site, and email are the map. Texting from inside the app is not connected. A phone call is placed only by the owner, after the person agreed, and only to a number on an approved list.",
   },
   {
     name: "Beginners",
@@ -360,6 +360,36 @@ export const homeFaqs = [
     question: "Who is it for?",
     answer:
       "The homepage is written for a small business or solo operator in the United States with one offer. Beginners, creators, and agencies can still start. Each path on the page goes to a page that already exists.",
+  },
+  {
+    question: "Who is Ava Skye?",
+    answer:
+      "Ava is the assistant on this site and inside Studio. She can explain the work, ask setup questions one at a time, fill forms, and draft a contact, a page, an email, a social post, or an automation. She saves it only after you say yes. She answers through OpenAI when that connection is on. If it is off, she says so and does not guess. She does not invent clients or results.",
+  },
+  {
+    question: "How do I make money with it?",
+    answer:
+      "You use it to choose an offer, keep a list of interested people, give them one next step, and follow up. Your customers pay you through the way you already get paid. DigiMark101 does not pay you and does not guarantee income. What you make depends on your offer, your effort, and the people you reach.",
+  },
+  {
+    question: "What do CRM, funnel, and pipeline mean?",
+    answer:
+      "A CRM is your contact list with a memory. A funnel is a page with one job, then a follow-up, then the offer. A pipeline is the path of a sale, from new to won. You can use Studio before those words feel comfortable. Ava can explain them again whenever you ask.",
+  },
+  {
+    question: "What should I try first?",
+    answer:
+      "Create an account, or join the beta if you want a free tester seat. Then talk to Ava or open Studio and add one contact. There is also a first-campaign path: answer five questions, and Studio fills a ready-made template for one page, one form, and three follow-up emails. You read it and approve it. Approving saves it. It does not publish a page or send email yet. The starter membership for that path is priced on the first-campaign page.",
+  },
+  {
+    question: "What is still being connected?",
+    answer:
+      "Email sending waits on an email provider. Texting is not connected. A phone call is placed only by the owner, after the person agreed, and only to a number on an approved list. The visual page builder is a later phase, so a funnel record is not a published site. The inbox is notes, not your outside mailbox. Lead-list checkout is not connected, so a request stays pending. Calendar booking is inside Studio, not a public link for your customers yet. Posting to social networks and the white-label backend are coming soon.",
+  },
+  {
+    question: "Why is this a better choice than separate tools, or a platform like GoHighLevel?",
+    answer:
+      "Separate tools mean a login for contacts, another for email, another for pages, and another for reminders. DigiMark101 puts those jobs in Studio and adds Ava to fill the setup. GoHighLevel is a large all-in-one menu many agencies rent, including calling, texting, and payments. DigiMark101 is an all-in-one workspace for people who want that kind of system and also want a guide, plain language, and a clear line between what is live and what is still being built. This page compares capabilities. It does not invent prices.",
   },
   {
     question: "Is the beta free?",

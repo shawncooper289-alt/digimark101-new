@@ -1,5 +1,9 @@
 import type { MetadataRoute } from "next"
+import { headers } from "next/headers"
 import { site } from "@/lib/site"
+import { bareHost, surfaceForHost } from "@/lib/store/hosts"
+
+export const dynamic = "force-dynamic"
 
 const privatePaths = [
   "/api/",
@@ -15,6 +19,7 @@ const privatePaths = [
   "/cancel",
   "/unsubscribe",
   "/start/preview",
+  "/store/confirmation",
 ]
 
 const namedBots = [
@@ -28,7 +33,16 @@ const namedBots = [
   "Google-Extended",
 ]
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const host = bareHost((await headers()).get("x-forwarded-host") || (await headers()).get("host"))
+  const surface = surfaceForHost(host)
+  if (surface) {
+    return {
+      rules: [{ userAgent: "*", allow: "/", disallow: ["/api/", "/store/confirmation", "/auth/"] }],
+      sitemap: `${surface.origin}/sitemap.xml`,
+      host: surface.origin,
+    }
+  }
   return {
     rules: [
       ...namedBots.map((userAgent) => ({
