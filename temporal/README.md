@@ -1,35 +1,47 @@
-# DigiMark101 Temporal Worker
+# DigiMark101 Temporal Worker — Finished
 
-Durable workflows for Ava Skye's guidance flow.
+Durable Ava guidance across all 7 stages. Drafts and stage progress are saved to `client_memory` via the service role.
 
-## Setup
+## Environment
 
-1. Create a Temporal Cloud namespace (or run local Temporal).
-2. Set environment variables:
-   - `TEMPORAL_ADDRESS` (e.g. `your-namespace.tmprl.cloud:7233`)
-   - `TEMPORAL_NAMESPACE`
-   - `TEMPORAL_TASK_QUEUE` (default: `digimark101-ava`)
-   - `OPENAI_API_KEY`
-   - `OPENAI_MODEL` (optional)
-   - `NEXT_PUBLIC_SUPABASE_URL` or `SUPABASE_URL`
-   - `SUPABASE_SERVICE_ROLE_KEY` (required for persistence)
+```
+TEMPORAL_ADDRESS=
+TEMPORAL_NAMESPACE=
+TEMPORAL_TASK_QUEUE=digimark101-ava
+OPENAI_API_KEY=
+OPENAI_MODEL=gpt-4o-mini
+NEXT_PUBLIC_SUPABASE_URL=
+SUPABASE_SERVICE_ROLE_KEY=
+```
 
-3. Install and start the worker:
+## Run the worker
 
 ```bash
+cd temporal
 npm install
 npm start
 ```
 
-## Workflows
+## Start a guidance run
 
-- `avaGuidanceWorkflow` — walks a client through stages 1–3 (offer → validation → page) and records assets in `client_memory`.
-- `confirmSaveWorkflow` — starter for the confirm-before-save pattern.
+```bash
+npx tsx start-guidance.ts <user-uuid>
+```
 
-Stage is stored as `memory_key = 'current_stage'`. Drafts are stored as `memory_key = 'draft_<type>'`.
+## Stages covered
 
-The Vercel project `digimark-temporal-worker` is linked to this directory. For production long-running workers, run this process on Railway, Render, a VM, or Temporal Cloud managed workers. Vercel can host a lightweight trigger or starter endpoint.
+1. Offer sentence
+2. Validation scripts
+3. Offer page
+4. Traffic plan
+5. Follow-up sequence
+6. Delivery checklist
+7. Scale plan
 
-## Persistence
+Each draft is stored in `client_memory`. Current stage is stored under the key `current_stage`.
 
-Activities use the Supabase service role to upsert into `public.client_memory`. The signed-in user sees their own rows via RLS; the owner and service role can read everything.
+## Production notes
+
+- Run the worker on Railway, Render, a VM, or Temporal Cloud managed workers. Vercel is not suited for the long-running process.
+- The Vercel project `digimark-temporal-worker` is pre-configured with root directory `temporal`. Finish the Git connection in the Vercel dashboard if it is not already linked.
+- Confirm-before-save is still a short sleep; wire a Temporal signal from the Studio UI when you want explicit human confirmation before the next stage advances.

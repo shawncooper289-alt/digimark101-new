@@ -8,6 +8,10 @@ DigiMark101 is the marketing platform a serious agency would rather use than pie
 
 The public promise on the homepage is **Your Digital Dynasty starts here.** Ava walks with you from first question to finished draft. Everything you create stays in your account. You keep the data, contacts, drafts, files, and memory you build while on the platform. The platform itself is a subscription service — you do not own the software. So do the transparent gold logo, Ava’s portrait on the first screen, Hear Ava, and the small semi-transparent photo that opens her chat.
 
+## Temporal (Ava guidance)
+
+Durable workflows for Ava’s 7-stage guidance live in `temporal/`. The worker is started separately from the Next.js app. See `temporal/README.md` for setup, environment variables, and how to start a guidance run. Drafts and stage progress are written to `client_memory` with the service role.
+
 ## Run locally
 
 ```bash
@@ -39,6 +43,7 @@ npm run typecheck
 - **Data:** Supabase Auth, Postgres, and row-level security. The anon key is public. The service role is server-only and is how Ava’s server jobs and the owner read lead personal details.
 - **Payments:** PayPal subscriptions for the public membership. Field, Studio, and Partner stay quoted in a proposal.
 - **Model:** `OPENAI_API_KEY` on both Vercel projects. Optional `OPENAI_MODEL` (default `gpt-4o-mini`). If the key is missing, Ava says so and does not guess.
+- **Workflows:** Temporal worker in `temporal/` for durable Ava guidance across the 7 stages.
 
 ## Backend
 
@@ -167,6 +172,9 @@ Copy `.env.example`. Server-only values must never use the `NEXT_PUBLIC_` prefix
 | `SOCIAL_TOKEN_KEY` | Server only. 32-byte key for encrypted social tokens |
 | `META_APP_ID`, `META_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Social OAuth. Each network shows Needs app credentials until its pair is set. See `docs/SOCIAL.md` |
 | `SUPABASE_AFFILIATE_URL`, `VERCEL_AFFILIATE_URL` | Optional partner links. Hidden when unset |
+| `TEMPORAL_ADDRESS` | Temporal server address for the worker in `temporal/` |
+| `TEMPORAL_NAMESPACE` | Temporal namespace |
+| `TEMPORAL_TASK_QUEUE` | Task queue (default `digimark101-ava`) |
 
 The founder office reads the same Supabase names, plus `OWNER_EMAIL`. It also lists `LEAD_HASH_SALT` and the PayPal server secrets when those jobs run there.
 
@@ -177,6 +185,7 @@ The founder office reads the same Supabase names, plus `OWNER_EMAIL`. It also li
 3. Second Vercel project for avaskye.online: root directory `avaskye-online`, same production branch once that root is selected, domain attached there. Env as above.
 4. Apply the SQL in `supabase/migrations/` in order, including owner role, office appearance, owner office access, leads, and managed backends.
 5. Sign in once as the owner so the role stamp runs.
+6. Temporal worker: run `temporal/` separately (see `temporal/README.md`). The Vercel project `digimark-temporal-worker` has root directory `temporal`.
 
 The older `digimark101-new` Vercel project is not the customer domain. A failure there does not replace a successful Production deployment of digimark101.com.
 
@@ -189,12 +198,13 @@ The older `digimark101-new` Vercel project is not the customer domain. A failure
 - Ava’s skills: `lib/ava/knowledge-base.ts`
 - Leads: `lib/leads.ts` and `supabase/migrations/`
 - Founder office: `avaskye-online/`
+- Ava guidance workflows: `temporal/`
 
 Do not add client names or performance numbers unless a partner has approved them.
 
 ## Roadmap
 
-Already in this build: the dark site and studio, PayPal membership config, the premium lead store, owner access, the founder office with visitor mode, Ava’s confirm-before-save actions, the skill book, and spoken Ava with the long A.
+Already in this build: the dark site and studio, PayPal membership config, the premium lead store, owner access, the founder office with visitor mode, Ava’s confirm-before-save actions, the skill book, spoken Ava with the long A, and durable Temporal guidance for the 7 stages.
 
 Still ahead, and labeled as such on the screens:
 
