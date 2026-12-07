@@ -90,7 +90,7 @@ export async function GET(request: Request) {
       email: user.email ?? null,
       workspace: emptyWorkspace(),
       isOwner: owner,
-      seat: "owner",
+      seat: "member",
       unrestricted: owner,
       workspaceId: user.id,
       workspaceLabel: "Your workspace",

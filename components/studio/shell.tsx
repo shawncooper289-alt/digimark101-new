@@ -17,7 +17,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const platform = usePlatform()
-  const groups = navGroups(platform.isOwner ? "owner" : platform.seat, platform.isOwner)
+  const groups = navGroups(platform.seat, false)
 
   async function signOut() {
     const supabase = createSupabaseBrowser()

@@ -29,9 +29,9 @@ export function ownerEmails() {
     .filter(Boolean)
 }
 
-/** Owner is the server mailbox list or a Supabase user stamped role = owner. */
+/** Office access requires an explicitly configured founder mailbox, not a role alone. */
 export function isOwnerIdentity(email: string, role?: string | null) {
-  if (role === "owner") return true
+  void role
   const normalized = email.trim().toLowerCase()
   return Boolean(normalized && ownerEmails().includes(normalized))
 }
@@ -150,41 +150,11 @@ async function authUser(url: string, anon: string, access: string) {
 }
 
 export async function founderAccountEmails() {
-  const found = new Set(ownerEmails())
-  const { url, service } = officeConfig()
-  if (!url || !service) return [...found]
-  const response = await fetch(`${url}/auth/v1/admin/users?page=1&per_page=200`, {
-    headers: supabaseKeyHeaders(service),
-    cache: "no-store",
-  })
-  if (!response.ok) return [...found]
-  const data = (await response.json()) as { users?: { email?: string; app_metadata?: { role?: string } }[] }
-  for (const user of data.users ?? []) {
-    const email = user.email?.trim().toLowerCase() || ""
-    if (email && user.app_metadata?.role === "owner") found.add(email)
-  }
-  return [...found]
+  return ownerEmails()
 }
 
 export async function mailboxIsOwner(email: string) {
-  const normalized = email.trim().toLowerCase()
-  if (!normalized) return false
-  if (isOwnerIdentity(normalized, null)) return true
-  const { url, service } = officeConfig()
-  if (!url || !service) return false
-  const signal = AbortSignal.timeout(8000)
-  for (let page = 1; ; page += 1) {
-    const response = await fetch(`${url}/auth/v1/admin/users?page=${page}&per_page=200`, {
-      headers: supabaseKeyHeaders(service),
-      cache: "no-store",
-      signal,
-    })
-    if (!response.ok) throw new Error("Owner lookup unavailable")
-    const data = (await response.json()) as { users?: { email?: string; app_metadata?: { role?: string } }[] }
-    if (!Array.isArray(data.users)) throw new Error("Owner lookup unavailable")
-    if (data.users.some((user) => user.email?.trim().toLowerCase() === normalized && user.app_metadata?.role === "owner")) return true
-    if (data.users.length < 200) return false
-  }
+  return isOwnerIdentity(email, null)
 }
 
 export async function readVisitorMode() {

@@ -6,7 +6,7 @@ import { visibleApps } from "@/lib/studio/apps"
 
 export function AppGrid() {
   const platform = usePlatform()
-  const founder = platform.isOwner
+  const founder = false
   const seat = founder ? "owner" : platform.seat
   const apps = visibleApps(seat, founder).filter((app) => app.grid)
   return (
