@@ -20,20 +20,5 @@
       "path": "/api/cron/traffic-digest",
       "schedule": "0 14 * * 1"
     }
-  ],
-  "daemons": {
-    "temporal-worker": {
-      "root": "temporal-worker/",
-      "entrypoint": "Dockerfile",
-      "instances": {
-        "iad1": 1
-      },
-      "resources": {
-        "requests": {
-          "memory": "1Gi"
-        }
-      },
-      "terminationGracePeriodSeconds": 30
-    }
-  }
+  ]
 }
