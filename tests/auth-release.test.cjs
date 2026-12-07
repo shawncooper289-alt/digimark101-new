@@ -77,6 +77,41 @@ test("auth requests have a deadline and never cache credentials", async () => {
   assert.ok(options.signal)
 })
 
+test("a return sign-in link does not create a user and stays on the customer callback", async () => {
+  let sent
+  const { sendExistingUserSignIn, sendStudioInvite } = load("lib/seats/deliver.ts", {
+    "@/lib/auth/site-url": { publicSiteOrigin: () => "https://www.digimark101.com" },
+    "@/lib/supabase/admin": { createSupabaseAdmin: () => null },
+    "@/lib/supabase/headers": { supabaseKeyHeaders: () => ({}) },
+  }, {
+    process: { env: { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "test-only", NODE_ENV: "production" } },
+    fetch: async (url, options) => {
+      sent = { url: new URL(url), body: JSON.parse(options.body) }
+      return { ok: true, status: 200 }
+    },
+  })
+  assert.equal(await sendExistingUserSignIn("tester@example.com"), "sent")
+  assert.equal(sent.body.create_user, false)
+  const down = load("lib/seats/deliver.ts", {
+    "@/lib/auth/site-url": { publicSiteOrigin: () => "https://www.digimark101.com" },
+    "@/lib/supabase/admin": { createSupabaseAdmin: () => null },
+    "@/lib/supabase/headers": { supabaseKeyHeaders: () => ({}) },
+  }, {
+    process: { env: { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "test-only", NODE_ENV: "production" } },
+    fetch: async () => ({ ok: false, status: 500 }),
+  })
+  assert.equal(await down.sendExistingUserSignIn("tester@example.com"), "unavailable")
+  assert.equal(sent.url.searchParams.get("redirect_to"), "https://www.digimark101.com/auth/callback")
+  assert.equal(await sendStudioInvite("tester@example.com"), true)
+  assert.equal(sent.body.create_user, true)
+  const route = fs.readFileSync("app/api/auth/magic/route.ts", "utf8")
+  assert.equal(route.includes("user_metadata"), false)
+  assert.match(route, /sendExistingUserSignIn/)
+  const form = fs.readFileSync("components/auth/auth-form.tsx", "utf8")
+  assert.match(form, /signInWithPassword/)
+  assert.match(form, /\/api\/auth\/magic/)
+})
+
 test("studio invites send redirect_to on the public customer callback", async () => {
   let sent
   const { sendStudioInvite } = load("lib/seats/deliver.ts", {

@@ -22,6 +22,7 @@ const links = [
   { href: "/billing", label: "Billing" },
   { href: "/records", label: "Records" },
   { href: "/clients", label: "Clients" },
+  { href: "/beta", label: "Beta clients" },
   { href: "/accounts", label: "Accounts" },
   { href: "/feedback", label: "Beta notes" },
   { href: "/reports", label: "Reports" },
@@ -93,7 +94,7 @@ export function DeskShell({ children, founderEmails }: { children: ReactNode; fo
           </div>
         </div>
         <form className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-5 pb-3 text-sm" onSubmit={changePassword}>
-          <label className="text-muted" htmlFor="new-office-password">New password</label>
+          <label className="text-muted" htmlFor="new-office-password">New shared password</label>
           <input id="new-office-password" type="password" autoComplete="new-password" minLength={8} value={nextPassword} onChange={(event) => setNextPassword(event.target.value)} className="rounded-full border border-border bg-transparent px-3 py-1" />
           <button type="submit" className="rounded-full border border-border px-3 py-1" disabled={passwordPending || nextPassword.length < 8}>
             {passwordPending ? "Saving" : "Change password"}

@@ -1,5 +1,5 @@
 import { deskClients } from "@/lib/desk"
-import { officeConfig, ownerEmails, readOfficeOwner } from "@/lib/office-store"
+import { officeConfig, officeProjectHost, ownerEmails, readOfficeOwner } from "@/lib/office-store"
 
 export default async function AccountsPage() {
   const current = await readOfficeOwner()
@@ -12,13 +12,13 @@ export default async function AccountsPage() {
     <section>
       <h1 className="text-5xl" style={{ fontFamily: "var(--font-display-loaded), serif" }}>Accounts</h1>
       <p className="mt-3 max-w-2xl text-muted">
-        Free founder accounts. These are owner accounts. They are only managed and opened from this office. digimark101.com shows a normal client login with no owner label, no Founder office link, and no workspace switcher.
+        Free founder accounts. These are owner accounts. They are managed from this office. digimark101.com shows a normal client login with no owner label, no Founder office link, and no workspace switcher.
       </p>
 
       <div className="mt-8 rounded-3xl border border-border bg-surface p-5">
         <p className="text-xs uppercase tracking-[0.18em] text-accent">Open free founder accounts</p>
         <p className="mt-2 text-sm text-muted">
-          Sign in on digimark101.com with an OWNER_EMAIL address. The account is free and unrestricted under the hood, but the site looks like any other client login. Access and setup stay here.
+          Sign in on digimark101.com with the same email and password as this office. Both sites use one Supabase Auth directory when they share {config.url ? officeProjectHost() : "the same NEXT_PUBLIC_SUPABASE_URL"}. A session cookie on avaskye.online is not sent to digimark101.com, so each site asks for that password in its own browser.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <a
@@ -73,9 +73,11 @@ export default async function AccountsPage() {
         )}
       </div>
 
-      <p className="mt-10 text-sm text-muted">
-        Full client list lives on the Clients page. No owner login or owner UI appears on digimark101.com. Add more emails to OWNER_EMAIL in Vercel for additional free founder accounts.
-      </p>
+      <div className="mt-10 max-w-2xl text-sm text-muted">
+        <p>Office work that lives on this site: grant a seat and read billing, beta clients and their notes, leads, CRM, campaigns, mail, media, records, reports, helpers, and the managed-backend list under Tools.</p>
+        <p className="mt-3">Still opened on digimark101.com, so this office stays the owner desk: the client Studio itself, starting a managed backend at /studio/backend, PayPal checkout, and the public beta join form. The lead cron runs on that site. Its results are read here under Leads.</p>
+        <p className="mt-3">Full client list lives on the Clients page. digimark101.com shows a normal client login. Add more emails to OWNER_EMAIL in Vercel for additional free founder accounts.</p>
+      </div>
     </section>
   )
 }
