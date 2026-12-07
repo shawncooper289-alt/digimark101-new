@@ -9,13 +9,19 @@ function load(file, requireImpl) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText
   const module = { exports: {} }
-  vm.runInNewContext(code, { exports: module.exports, module, require: requireImpl })
+  vm.runInNewContext(code, { exports: module.exports, module, require: requireImpl, crypto, process })
   return module.exports
 }
 
-const registry = load("lib/ava/tools/registry.ts", (id) => {
-  throw new Error(id)
-})
+function studioRequire(id) {
+  const spec = String(id)
+  if (spec.includes("studio/records")) return load("lib/studio/records.ts", studioRequire)
+  if (spec.includes("studio/connectors")) return load("lib/studio/connectors.ts", studioRequire)
+  if (spec.includes("studio/outbox")) return load("lib/studio/outbox.ts", studioRequire)
+  throw new Error(spec)
+}
+
+const registry = load("lib/ava/tools/registry.ts", studioRequire)
 const permissions = load("lib/ava/tools/permissions.ts", (id) => {
   if (String(id).includes("registry")) return registry
   throw new Error(id)

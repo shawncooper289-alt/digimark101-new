@@ -7,7 +7,7 @@ export const runtime = "nodejs"
 
 export async function POST(request: Request) {
   if (!sameOrigin(request)) return Response.json({ error: "Cross-origin request blocked." }, { status: 403 })
-  if (tooManyRequests(`store-cart:${clientIp(request)}`, 20)) return Response.json({ error: "Too many requests." }, { status: 429 })
+  if (await tooManyRequests(`store-cart:${clientIp(request)}`, 20)) return Response.json({ error: "Too many requests." }, { status: 429 })
   let body: { items?: unknown }
   try {
     body = await request.json()

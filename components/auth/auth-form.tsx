@@ -32,6 +32,34 @@ export function AuthForm({
     if (fills.email) setEmail(fills.email)
   })
 
+  async function sendSignInLink() {
+    if (pending) return
+    setError("")
+    setMessage("")
+    const nextEmailError = emailFieldError(email)
+    setEmailError(nextEmailError)
+    if (nextEmailError) return
+    setPending(true)
+    try {
+      const response = await fetch("/api/auth/magic", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+        signal: AbortSignal.timeout(15000),
+      })
+      const data = (await response.json()) as { error?: string; message?: string }
+      if (!response.ok) {
+        setError(data.error || "Could not send the sign-in link. Try again in a minute.")
+        return
+      }
+      setMessage(data.message || "If this email already has an account, a sign-in link is on the way.")
+    } catch {
+      setError("Could not send the sign-in link. Try again in a minute.")
+    } finally {
+      setPending(false)
+    }
+  }
+
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (pending) return
@@ -150,11 +178,24 @@ export function AuthForm({
           </p>
         ) : null}
         {mode === "login" ? (
-          <p className="text-sm">
-            <Link href="/forgot-password" className="underline">
-              Forgot password?
-            </Link>
-          </p>
+          <div className="grid gap-2 text-sm">
+            <p>
+              <Link href="/forgot-password" className="underline">
+                Forgot password?
+              </Link>
+            </p>
+            <p className="text-ink-soft">
+              The password for this email is the DigiMark101 account password. A beta welcome is still the email link from the beta page. Already signed in from that link? <Link href="/reset-password" className="underline">Choose a password</Link>.
+            </p>
+            <button
+              type="button"
+              className="w-fit underline"
+              disabled={pending || Boolean(emailFieldError(email))}
+              onClick={() => void sendSignInLink()}
+            >
+              Email me a sign-in link
+            </button>
+          </div>
         ) : null}
         <TurnstileField onToken={setTurnstileToken} resetKey={turnstileReset} />
         {error ? <p className="text-sm text-signal" role="alert">{error}</p> : null}

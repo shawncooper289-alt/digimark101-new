@@ -33,6 +33,7 @@ Apply with byte order (`LC_ALL=C`), which is what the Supabase CLI uses. `202610
 | `20261028_beta_onboarding.sql` | `seats.is_beta`, source `beta`, `beta_feedback` (user inserts own beta note, owner reads), `onboarding_sessions` (outcome only, owner reads), playbook columns on `client_onboarding`. Replaces `deliver_seat` so a beta seat can open a workspace |
 | `20261029_security_hardening.sql` | `social_account_status` as `security_invoker`, `search_path` on `is_owner` and the updated-at triggers, `handle_new_user` execute revoked from anon, owner policies for `leads` and the older Ava tables |
 | `20261101_owner_profile_role.sql` | Owner signup writes `profiles.role = owner`. `z_mark_owner_profile` runs after `handle_new_user`, and existing owner profiles are corrected |
+| `20261201_beta_onboarding_interview.sql` | `client_onboarding.skipped_fields`, `beta_seat_for_caller()` for the caller's own seat status, and `onboarding_adjustments` with RLS. See [BETA_ONBOARDING.md](./BETA_ONBOARDING.md) |
 | `initial_schema.sql` | Profiles and the older Ava conversation tables. Idempotent, and it sorts after the dated files. Repeats the Ava policies, the `handle_new_user` revoke, and the owner role on insert |
 
 ## Who can see what
@@ -68,3 +69,7 @@ Vercel already runs these routes. The edge functions in `supabase/functions` wri
 | Ava memory | Studio confirm on `client_memory` | `ava-memory` upserts one memory row |
 
 Phone calls use an ElevenLabs agent on a Twilio number. They stay off until the variables in [PHONE.md](./PHONE.md) are set, and Ava only dials numbers on the approved list. Campaign sends stay drafts until an email provider is added. Call rows use the existing `ava_voice_calls` table. No new migration is required.
+
+## Beta onboarding
+
+`beta-onboarding` is not a cron job. A signed-in beta user calls it with their JWT. It reads and writes that user's `client_onboarding` row through the anon key and RLS. Seat status comes from `beta_seat_for_caller()`. The function does not activate a seat. Claim stays on `POST /api/beta/claim`. The API, the playbook mapping, and the adjustment table are documented in [BETA_ONBOARDING.md](./BETA_ONBOARDING.md).

@@ -20,6 +20,7 @@ const TABLES = [
   { href: "/billing", label: "Billing" },
   { href: "/records", label: "Records" },
   { href: "/clients", label: "Clients" },
+  { href: "/beta", label: "Beta clients" },
   { href: "/reports", label: "Reports" },
   { href: "/tools", label: "Tools" },
   { href: "/settings", label: "Settings" },

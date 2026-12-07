@@ -11,7 +11,7 @@ export default async function ClientsPage() {
   return (
     <section>
       <h1 className="text-5xl" style={{ fontFamily: "var(--font-display-loaded), serif" }}>Clients</h1>
-      <p className="mt-3 max-w-2xl text-muted">Accounts in the shared Supabase project. A customer role cannot open this office.</p>
+      <p className="mt-3 max-w-2xl text-muted">Accounts in the shared Supabase project. A customer role cannot open this office. Beta seats, setup, and their notes are on <Link className="underline" href="/beta">Beta clients</Link>.</p>
       {clients.length === 0 ? <p className="mt-8 text-muted">No accounts could be listed. The service role is required.</p> : (
         <ul className="mt-8 grid gap-3">
           {clients.map((client) => (

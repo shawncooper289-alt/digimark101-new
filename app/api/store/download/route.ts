@@ -8,7 +8,7 @@ import { currentUser } from "@/lib/supabase/server"
 export const runtime = "nodejs"
 
 export async function GET(request: Request) {
-  if (tooManyRequests(`store-download:${clientIp(request)}`, 30)) {
+  if (await tooManyRequests(`store-download:${clientIp(request)}`, 30)) {
     return new Response("Too many requests.", { status: 429 })
   }
   const url = new URL(request.url)

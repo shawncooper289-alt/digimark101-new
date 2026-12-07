@@ -95,6 +95,7 @@ export function OwnerSignIn({ configured, missing = [], next }: { configured: bo
       <input id="owner-email" type="email" autoComplete="username" placeholder="Owner email" value={email} onChange={(event) => setEmail(event.target.value)} className="rounded-full border border-border bg-transparent px-4 py-2" required />
       <label className="text-sm" htmlFor="owner-password">Password</label>
       <input id="owner-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} className="rounded-full border border-border bg-transparent px-4 py-2" />
+      <p className="text-sm text-muted">The same email and password signs in on digimark101.com. This browser session stays on avaskye.online.</p>
       <button type="submit" className="mt-2 w-fit rounded-full bg-accent px-4 py-2 text-sm text-accent-fg" disabled={pending || !configured}>
         {pending ? "Signing in…" : "Sign in"}
       </button>
