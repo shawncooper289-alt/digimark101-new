@@ -32,6 +32,8 @@ const groups = [
       { href: "/studio/social", label: "Socials" },
       { href: "/studio/video", label: "Video" },
       { href: "/studio/sites", label: "Funnels" },
+      { href: "/studio/offers", label: "Offers" },
+      { href: "/studio/products", label: "Products" },
       { href: "/studio/forms", label: "Forms" },
       { href: "/studio/reputation", label: "Reputation" },
       { href: "/studio/apps", label: "Apps" },
@@ -42,6 +44,7 @@ const groups = [
     label: "Workspace",
     items: [
       { href: "/studio/reports", label: "Reports" },
+      { href: "/studio/orders", label: "Store orders" },
       { href: "/studio/leads", label: "Leads" },
       { href: "/studio/files", label: "Files" },
       { href: "/studio/media", label: "Media" },
