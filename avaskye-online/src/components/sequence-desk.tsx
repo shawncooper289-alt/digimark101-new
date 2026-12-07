@@ -1,5 +1,7 @@
 "use client"
 
+import { matchesHubProduct } from "@/lib/products"
+
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
@@ -34,7 +36,7 @@ export function SequenceDesk({
   const [status, setStatus] = useState<(typeof STATUSES)[number]>("draft")
   const [notice, setNotice] = useState("")
   const [pending, setPending] = useState(false)
-  const visible = items.filter((item) => item.accountId === account?.id && (!item.productKey || item.productKey === productKey))
+  const visible = items.filter((item) => item.accountId === account?.id && (matchesHubProduct(item.productKey, productKey)))
 
   async function save(body: Record<string, unknown>) {
     setPending(true)

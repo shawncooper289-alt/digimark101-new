@@ -28,5 +28,5 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
     brief: text(row, "brief"),
     productKey: text(row, "product_key") || "digimark101",
   }))
-  return <CampaignDesk campaigns={campaigns} accounts={accounts} ownerId={ownerId} productKey={product.key} />
+  return <CampaignDesk key={product.key} campaigns={campaigns} accounts={accounts} ownerId={ownerId} productKey={product.key} />
 }

@@ -1,17 +1,19 @@
 import Link from "next/link"
+import { readOfficeOwner } from "@/lib/office-store"
 import { HUB_PRODUCTS } from "@/lib/products"
 
-export default function ProductsPage() {
+export default async function ProductsPage() {
+  if (!(await readOfficeOwner())) return null
   return (
     <section>
       <h1 className="text-5xl" style={{ fontFamily: "var(--font-display-loaded), serif" }}>Hub</h1>
       <p className="mt-3 max-w-2xl text-muted">
-        This office holds every Ava Skye and DigiMark101 product. DigiMark101 is the one that is live. A later product is added to the list, then it gets its own campaigns and records. It does not appear here until it has a name.
+        Two separate founder-managed products: DigiMark101 and the survival bookstore. Each has its own campaign, media, mail and record tags. These are products under your owner account, not separate logins or customer seats. Adding a website does not connect its checkout, publish promotions or start ad spend.
       </p>
       <ul className="mt-8 grid gap-4">
         {HUB_PRODUCTS.map((product) => (
           <li key={product.key} className="rounded-3xl border border-border bg-surface p-5">
-            <p className="text-xs uppercase tracking-[0.16em] text-muted">{product.house} · live</p>
+            <p className="text-xs uppercase tracking-[0.16em] text-muted">{product.house} · founder-managed</p>
             <h2 className="mt-2 text-3xl" style={{ fontFamily: "var(--font-display-loaded), serif" }}>{product.name}</h2>
             <p className="mt-2 max-w-xl text-sm text-muted">{product.summary}</p>
             <div className="mt-4 flex flex-wrap gap-2">

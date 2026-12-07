@@ -37,5 +37,5 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
     accountId: text(row, "account_id"),
     usedOn: text(row, "used_on").slice(0, 10),
   }))
-  return <MediaDesk items={items} productKey={product.key} accounts={accounts} accountId={accountId} ownerId={ownerId} />
+  return <MediaDesk key={product.key} items={items} productKey={product.key} accounts={accounts} accountId={accountId} ownerId={ownerId} />
 }
