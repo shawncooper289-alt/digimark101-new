@@ -4,9 +4,9 @@ This is the owner manual for DigiMark101 and the founder office. The public site
 
 ## Vision
 
-DigiMark101 is the marketing platform a serious agency would rather own than rent. The bar is a system that goes past a rented CRM: one dark site, one studio, and Ava Skye guiding the work. Navigation stays plain. A person can move from the offer, to the studio, to a confirmed save, without a tour.
+DigiMark101 is the marketing platform a serious agency would rather use than piece together a rented CRM plus five other tools. The bar is a system that goes past scattered logins: one dark site, one studio, and Ava Skye guiding the work. Navigation stays plain. A person can move from the offer, to the studio, to a confirmed save, without a tour.
 
-The public promise on the homepage is **Build your own dynasty. Own the system. Grow it with Ava.** That line stays. So do the transparent gold logo, Ava’s portrait on the first screen, Hear Ava, and the small semi-transparent photo that opens her chat.
+The public promise on the homepage is **Your Digital Dynasty starts here.** Ava walks with you from first question to finished draft. Everything you create stays in your account. You keep the data, contacts, drafts, files, and memory you build while on the platform. The platform itself is a subscription service — you do not own the software. So do the transparent gold logo, Ava’s portrait on the first screen, Hear Ava, and the small semi-transparent photo that opens her chat.
 
 ## Run locally
 
@@ -50,7 +50,9 @@ Dark theme. Services, placeholder work structures, packages, pricing, journal, a
 
 The homepage hero is the current redesign:
 
-- Headline: Build your own dynasty. Own the system. Grow it with Ava.
+- Headline: Your Digital Dynasty starts here.
+- Accent: Ava walks with you from first question to finished draft. Everything you create stays in your account.
+- Lede: Contacts, pipeline, drafts, files, and follow-ups live in one place. No more jumping between tools. You keep everything you build.
 - Transparent gold DigiMark101 lockup. No cream plate. No circle smiley.
 - Ava’s photograph in the first screen, with Hear Ava under the headline. Hear Ava never autoplays.
 - A small semi-transparent photo of Ava that can be dragged. The position is remembered in the browser, and under the signed-in email when there is one. Voice on speaks her replies and then listens. Typing always works.

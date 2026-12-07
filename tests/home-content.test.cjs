@@ -9,9 +9,10 @@ const about = fs.readFileSync("app/about/page.tsx", "utf8")
 const footer = fs.readFileSync("components/site/footer.tsx", "utf8")
 const marketing = `${content}\n${hero}\n${sections}\n${about}\n${footer}`
 
-test("the hero keeps the dynasty, ownership, and Ava", () => {
-  assert.match(content, /Build your own dynasty\./)
-  assert.match(content, /Own the system\. Grow it with Ava\./)
+test("the hero keeps the dynasty framing and Ava", () => {
+  assert.match(content, /Your Digital Dynasty starts here/)
+  assert.match(content, /Everything you create stays in your account/)
+  assert.match(content, /You keep everything you build/)
   assert.match(hero, /hero\.lead/)
   assert.match(hero, /hero\.accent/)
   assert.match(hero, /ava-city\.jpg/)
