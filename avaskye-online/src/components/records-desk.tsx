@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { HUB_PRODUCTS, hubProduct } from "@/lib/products"
+import { HUB_PRODUCTS, hubProduct, matchesHubProduct } from "@/lib/products"
 
 export type OfficeRecord = {
   id: string
@@ -34,7 +34,7 @@ export function RecordsDesk({ records, productKey }: { records: OfficeRecord[]; 
   const [pending, setPending] = useState(false)
 
   const shown = records
-    .filter((row) => !row.productKey || row.productKey === product.key)
+    .filter((row) => matchesHubProduct(row.productKey, product.key))
     .filter((row) => filter === "all" || row.kind === filter)
 
   async function save(body: Record<string, unknown>) {

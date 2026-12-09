@@ -9,6 +9,11 @@ function requestHost(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname
+  const privatePaths = ["/studio/team", "/studio/backend", "/studio/admin", "/studio/office", "/admin", "/office", "/api/office", "/api/studio/team", "/api/agents", "/api/connectors/muse", "/api/studio/lead-prices"]
+  if (privatePaths.some(path => pathname === path || pathname.startsWith(`${path}/`))) {
+    return new NextResponse(null, { status: 404 })
+  }
   if (requestHost(request) === "digimark101.com") {
     const url = request.nextUrl.clone()
     url.protocol = "https:"

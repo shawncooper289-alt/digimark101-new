@@ -25,5 +25,5 @@ export default async function RecordsPage({ searchParams }: { searchParams: Prom
     occurredOn: text(row, "occurred_on").slice(0, 10),
     productKey: text(row, "product_key") || "digimark101",
   }))
-  return <RecordsDesk records={records} productKey={product.key} />
+  return <RecordsDesk key={product.key} records={records} productKey={product.key} />
 }

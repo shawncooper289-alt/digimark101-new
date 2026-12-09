@@ -1,0 +1,1 @@
+{"name":"digimark-temporal-worker","private":true,"version":"1.0.0","engines":{"node":"24.x"},"scripts":{"start":"node worker.cjs","test":"node --test *.test.cjs"},"dependencies":{"@temporalio/worker":"1.27.0","@temporalio/workflow":"1.27.0"}}

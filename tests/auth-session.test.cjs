@@ -102,9 +102,10 @@ test("studio invites send the return URL as redirect_to, not an ignored SDK opti
   const { sendStudioInvite } = load("lib/seats/deliver.ts", {
     "@/lib/supabase/admin": { createSupabaseAdmin: () => null },
     "@/lib/supabase/headers": { supabaseKeyHeaders: () => ({}) },
+    "@/lib/auth/site-url": { publicSiteOrigin: () => "https://studio.example.com" },
   }, {
     process: { env: { SUPABASE_URL: "https://example.supabase.co", SUPABASE_SERVICE_ROLE_KEY: "test-only", NEXT_PUBLIC_SITE_URL: "https://studio.example.com" } },
-    URL,
+    URL, AbortSignal,
     fetch: async (url, options) => { sent = { url: new URL(url), body: JSON.parse(options.body) }; return { ok: true } },
   })
   assert.equal(await sendStudioInvite("tester@example.com"), true)

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-import { HUB_PRODUCTS, hubProduct } from "@/lib/products"
+import { HUB_PRODUCTS, hubProduct, matchesHubProduct } from "@/lib/products"
 
 export type StoreAccount = { id: string; label: string }
 
@@ -46,7 +46,7 @@ export function MediaDesk({
   const [notice, setNotice] = useState("")
   const [pending, setPending] = useState(false)
   const visible = items.filter((item) => {
-    const sameProduct = !item.productKey || item.productKey === product.key
+    const sameProduct = matchesHubProduct(item.productKey, product.key)
     const sameAccount = item.accountId ? item.accountId === account?.id : account?.id === ownerId
     return sameProduct && sameAccount
   })

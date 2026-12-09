@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
-import { HUB_PRODUCTS, hubProduct } from "@/lib/products"
+import { HUB_PRODUCTS, hubProduct, matchesHubProduct, campaignDraftKey } from "@/lib/products"
 import Link from "next/link"
 
 export type CampaignRow = {
@@ -19,7 +19,15 @@ export type AccountOption = { id: string; label: string }
 
 const CHANNELS = ["email", "search", "social", "site"] as const
 const NEXT: Record<string, string> = { draft: "active", active: "paused", paused: "draft" }
-const DRAFT_KEY = "ava_office_campaign_draft"
+type CampaignDraft = { name?: string; channel?: string; brief?: string; account?: string }
+
+function readDraft(key: string): CampaignDraft {
+  if (typeof window === "undefined") return {}
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) || "{}")
+    return parsed && typeof parsed === "object" ? parsed as CampaignDraft : {}
+  } catch { return {} }
+}
 
 export function CampaignDesk({
   campaigns,
@@ -34,34 +42,22 @@ export function CampaignDesk({
 }) {
   const router = useRouter()
   const product = hubProduct(productKey)
-  const [account, setAccount] = useState(accounts[0]?.id || ownerId)
-  const [name, setName] = useState("")
-  const [channel, setChannel] = useState<(typeof CHANNELS)[number]>("email")
-  const [brief, setBrief] = useState("")
+  const draftKey = campaignDraftKey(ownerId, product.key)
+  const [draft] = useState(() => readDraft(draftKey))
+  const [account, setAccount] = useState(accounts.some(item => item.id === draft.account) ? draft.account! : accounts[0]?.id || ownerId)
+  const [name, setName] = useState(typeof draft.name === "string" ? draft.name : "")
+  const [channel, setChannel] = useState<(typeof CHANNELS)[number]>(CHANNELS.find(item => item === draft.channel) || "email")
+  const [brief, setBrief] = useState(typeof draft.brief === "string" ? draft.brief : "")
   const [notice, setNotice] = useState("")
   const [pending, setPending] = useState(false)
   const labels = new Map(accounts.map((item) => [item.id, item.label]))
-  const visible = campaigns.filter((campaign) => !campaign.productKey || campaign.productKey === product.key)
-
-  // Persist form draft in localStorage so inputs stay across refreshes or failed saves
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(DRAFT_KEY)
-      if (saved) {
-        const draft = JSON.parse(saved) as { name?: string; channel?: string; brief?: string; account?: string }
-        if (draft.name) setName(draft.name)
-        if (draft.channel && CHANNELS.includes(draft.channel as any)) setChannel(draft.channel as any)
-        if (draft.brief) setBrief(draft.brief)
-        if (draft.account) setAccount(draft.account)
-      }
-    } catch {}
-  }, [])
+  const visible = campaigns.filter((campaign) => matchesHubProduct(campaign.productKey, product.key))
 
   useEffect(() => {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, channel, brief, account }))
+      localStorage.setItem(draftKey, JSON.stringify({ name, channel, brief, account }))
     } catch {}
-  }, [name, channel, brief, account])
+  }, [name, channel, brief, account, draftKey])
 
   async function save(body: Record<string, unknown>) {
     setPending(true)
@@ -79,7 +75,7 @@ export function CampaignDesk({
       }
       setName("")
       setBrief("")
-      try { localStorage.removeItem(DRAFT_KEY) } catch {}
+      try { localStorage.removeItem(draftKey) } catch {}
       setNotice("Saved on digimark101.com. You can edit it later in the studio or here. Open that account’s studio to see it.")
       router.refresh()
     } finally {

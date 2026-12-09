@@ -35,6 +35,11 @@ export async function POST(request: Request) {
   if (!owner) return NextResponse.json({ error: "The owner office is closed." }, { status: 403 })
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null
   if (body?.confirmed !== true) return NextResponse.json({ error: "Confirm the draft before saving." }, { status: 400 })
+  const origin = request.headers.get("origin")
+  if (origin && origin !== new URL(request.url).origin) return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 })
+  if (body.product !== undefined && (typeof body.product !== "string" || !isHubProduct(body.product))) {
+    return NextResponse.json({ error: "Select a registered product. Nothing was saved." }, { status: 400 })
+  }
   const action = body.action
   const workspace = typeof body.workspaceId === "string" && /^[0-9a-f-]{36}$/i.test(body.workspaceId) ? body.workspaceId : owner.id
 
@@ -111,13 +116,8 @@ export async function POST(request: Request) {
       brief,
       product_key: product,
     }
-    let saved = await rest("campaigns", { method: "POST", body: JSON.stringify(payload) })
-    if (!saved.ok) {
-      const { product_key, ...withoutProduct } = payload
-      void product_key
-      saved = await rest("campaigns", { method: "POST", body: JSON.stringify(withoutProduct) })
-    }
-    return NextResponse.json(saved.ok ? { ok: true } : { error: "The campaign was not saved on digimark101.com." }, { status: saved.ok ? 200 : 503 })
+    const saved = await rest("campaigns", { method: "POST", body: JSON.stringify(payload) })
+    return NextResponse.json(saved.ok ? { ok: true } : { error: "The campaign was not saved. Product tagging is required; check the product Hub migration." }, { status: saved.ok ? 200 : 503 })
   }
 
   if (action === "set_campaign_status") {
@@ -149,13 +149,8 @@ export async function POST(request: Request) {
       occurred_on: occurred,
       product_key: product,
     }
-    let saved = await rest("office_records", { method: "POST", body: JSON.stringify(payload) })
-    if (!saved.ok) {
-      const { product_key, ...withoutProduct } = payload
-      void product_key
-      saved = await rest("office_records", { method: "POST", body: JSON.stringify(withoutProduct) })
-    }
-    return NextResponse.json(saved.ok ? { ok: true } : { error: "The record was not saved. The office books table may not be installed yet." }, { status: saved.ok ? 200 : 503 })
+    const saved = await rest("office_records", { method: "POST", body: JSON.stringify(payload) })
+    return NextResponse.json(saved.ok ? { ok: true } : { error: "The record was not saved. Product tagging is required; check the office books and product Hub migrations." }, { status: saved.ok ? 200 : 503 })
   }
 
   if (action === "set_record_status") {
@@ -184,12 +179,7 @@ export async function POST(request: Request) {
       product_key: product,
       account_id: accountId,
     }
-    let saved = await rest("office_media", { method: "POST", body: JSON.stringify(payload) })
-    if (!saved.ok) {
-      const { account_id, ...withoutAccount } = payload
-      void account_id
-      saved = await rest("office_media", { method: "POST", body: JSON.stringify(withoutAccount) })
-    }
+    const saved = await rest("office_media", { method: "POST", body: JSON.stringify(payload) })
     return NextResponse.json(saved.ok ? { ok: true } : { error: "The asset was not saved. The media table may not be installed yet." }, { status: saved.ok ? 200 : 503 })
   }
 

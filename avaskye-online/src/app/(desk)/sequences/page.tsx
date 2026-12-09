@@ -51,5 +51,5 @@ export default async function SequencesPage({ searchParams }: { searchParams: Pr
       productKey: "digimark101",
     })
   }
-  return <SequenceDesk items={items} accounts={accounts} accountId={accountId} productKey={product.key} />
+  return <SequenceDesk key={product.key} items={items} accounts={accounts} accountId={accountId} productKey={product.key} />
 }

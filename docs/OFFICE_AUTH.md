@@ -55,3 +55,39 @@ Create or open the Vercel project that owns `avaskye.online` and `www.avaskye.on
 A push to `main` does not update avaskye.online until this project’s root is `avaskye-online` and it deploys that commit. If the live site is an old deployment from another repo, remove the domains from that project first, then attach them here.
 
 The sign-in screen lists `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `OWNER_EMAIL` by name when any of them is empty. It does not print their values.
+
+## Same email and password on both sites
+
+digimark101.com and avaskye.online are two Next.js apps and two browsers. Supabase Auth cookies are host-only, so a session on one site is not sent to the other. There is no shared cookie and no cross-domain single sign-on.
+
+They are the same account when both Vercel projects use the same `NEXT_PUBLIC_SUPABASE_URL` (and the matching anon key and service role key). Password sign-in on the office and password sign-in on digimark101.com both call that project's email provider. Changing the password on either site updates that one Auth user.
+
+Beta welcome stays a magic link to `https://www.digimark101.com/auth/callback`. It does not set a password. After that link, Studio has a Password control, and the login page has Forgot password. Either one writes a password onto the existing user. **Email me a sign-in link** on the customer login sends a link only when the account already exists (`create_user: false`). It does not open a seat and it does not replace `/beta`.
+
+Leave the Site URL at `https://www.digimark101.com`. Pointing it at avaskye.online would send customer confirmation and beta welcome mail at the office host.
+
+## Beta clients
+
+The signed-in owner opens **Beta clients** in the office. That page lists seats with `is_beta` or source `beta`, the seat status, whether account setup was confirmed, a short summary (name, business, niche, offer, goal, roadblock, website, growth plan), interview outcome counts, and that account's beta notes. Phone, tax id, and street address are not selected. Row level security is unchanged: `beta_feedback` and `onboarding_sessions` stay owner-read, and `client_onboarding` stays readable by that user. The summary is read with the office service key, which is already how this desk reads owner-only rows. A customer session cannot open the page.
+
+No adjustments table was in the repo. When one is added, put its name in `OPTIONAL_OWNER_TABLES` in `avaskye-online/src/lib/beta-office.ts` and the office will list those rows.
+
+## What to do after this change is merged
+
+Do this by hand. The app does not change hosted Auth settings, deploy production, or run SQL on the live project.
+
+1. Leave Supabase Auth → URL configuration as in the table above. Add nothing by deleting a redirect. Keep Email provider on, with email/password and magic link both enabled. Leave email confirmation as it is.
+2. On the digimark101.com Vercel project and the avaskye.online project (root directory `avaskye-online`), set the same `NEXT_PUBLIC_SUPABASE_URL`, the same anon or publishable key, and the same `SUPABASE_SERVICE_ROLE_KEY`. Set `OWNER_EMAIL` on the office project only. Settings on the office shows the Auth host and does not show the key.
+3. Deploy both projects from the merge commit. avaskye.online does not update until that project's root is `avaskye-online`.
+4. If `supabase/migrations/20261028_beta_onboarding.sql` is not on project `jwyqcoqmypipilcorfpo` yet, run that file in the SQL editor. This change adds no new migration. Do not re-run older files unless you already know they are safe to re-run.
+5. Sign in on avaskye.online with the owner email and password. Open Beta clients, Billing, and Accounts. Then sign in on digimark101.com/login with that same password and open Studio. Expect a second prompt. The first site's cookie does not carry over.
+6. If the owner user was created by a magic link and has no password yet, use Forgot password on digimark101.com or the office reset link, choose a password of at least 8 characters, and use that password on both sites.
+
+## What can affect existing beta logins
+
+- Existing beta mail still redirects to `https://www.digimark101.com/auth/callback`. Do not change the Site URL or remove that redirect.
+- Beta signup still creates the user and sends the magic link. Password is not required to join or to open Studio from that link.
+- Turning off magic link, or turning off the Email provider, stops those welcome emails.
+- A different Supabase URL on one of the two Vercel projects splits the accounts. Password from one project will not match the other.
+- The office still rejects a session that is not `OWNER_EMAIL` and not `app_metadata.role = owner`. A beta tester who opens avaskye.online does not enter the office.
+- Forcing a password reset on existing users, or confirming email again, is not part of this change. Leave those Auth settings alone.

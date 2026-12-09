@@ -4,58 +4,10 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { DigiMarkLogo } from "@/components/branding/digimark-logo"
 import { BetaFeedback } from "@/components/studio/beta-feedback"
+import { DeskGuide } from "@/components/studio/desk-guide"
 import { usePlatform } from "@/components/studio/platform-provider"
+import { navGroups } from "@/lib/studio/apps"
 import { createSupabaseBrowser } from "@/lib/supabase/browser"
-
-const groups = [
-  {
-    label: "Today",
-    items: [
-      { href: "/studio", label: "Today" },
-      { href: "/studio/setup", label: "Account setup" },
-    ],
-  },
-  {
-    label: "People",
-    items: [
-      { href: "/studio/contacts", label: "Contacts" },
-      { href: "/studio/pipeline", label: "Pipeline" },
-      { href: "/studio/calendar", label: "Calendar" },
-      { href: "/studio/inbox", label: "Inbox" },
-      { href: "/studio/invoices", label: "Invoices" },
-    ],
-  },
-  {
-    label: "Marketing",
-    items: [
-      { href: "/studio/campaigns", label: "Email" },
-      { href: "/studio/social", label: "Socials" },
-      { href: "/studio/video", label: "Video" },
-      { href: "/studio/sites", label: "Funnels" },
-      { href: "/studio/offers", label: "Offers" },
-      { href: "/studio/products", label: "Products" },
-      { href: "/studio/forms", label: "Forms" },
-      { href: "/studio/reputation", label: "Reputation" },
-      { href: "/studio/apps", label: "Apps" },
-      { href: "/studio/automations", label: "Automations" },
-    ],
-  },
-  {
-    label: "Workspace",
-    items: [
-      { href: "/studio/reports", label: "Reports" },
-      { href: "/studio/orders", label: "Store orders" },
-      { href: "/studio/leads", label: "Leads" },
-      { href: "/studio/files", label: "Files" },
-      { href: "/studio/media", label: "Media" },
-      { href: "/studio/builds", label: "Builds" },
-      { href: "/studio/business", label: "Business setup" },
-      { href: "/studio/memory", label: "Memory" },
-      { href: "/studio/knowledge", label: "Ava skills" },
-      { href: "/studio/backend", label: "Backend" },
-    ],
-  },
-]
 
 function active(pathname: string, href: string) {
   return href === "/studio" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)
@@ -65,6 +17,7 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const platform = usePlatform()
+  const groups = navGroups(platform.seat, false)
 
   async function signOut() {
     const supabase = createSupabaseBrowser()
@@ -112,9 +65,14 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {platform.mode === "account" ? (
-              <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>
-                Sign out
-              </button>
+              <>
+                <Link href="/reset-password" className="btn btn-ghost">
+                  Password
+                </Link>
+                <button type="button" className="btn btn-ghost" onClick={() => void signOut()}>
+                  Sign out
+                </button>
+              </>
             ) : (
               <Link href="/login" className="btn btn-signal">
                 Sign in
@@ -132,7 +90,10 @@ export function StudioShell({ children }: { children: React.ReactNode }) {
           </p>
         ) : null}
         {platform.error ? <p className="border-b border-signal/30 bg-mist px-5 py-3 text-sm text-signal">{platform.error}</p> : null}
-        <div className="px-5 py-8">{children}</div>
+        <div className="px-5 py-8">
+          <DeskGuide />
+          {children}
+        </div>
       </div>
       <BetaFeedback />
     </div>
