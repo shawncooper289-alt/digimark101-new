@@ -47,7 +47,7 @@ test("every required desk is in the registry with a route", () => {
     assert.equal(fs.existsSync(route), true, route)
   }
   assert.equal(apps.appById("team").route, "/studio/team")
-  assert.equal(fs.existsSync("app/(workspace)/studio/team/page.tsx"), false)
+  assert.equal(fs.existsSync("app/(workspace)/studio/team/page.tsx"), true)
 })
 
 test("seats follow the existing owner, admin, and member roles", () => {
