@@ -288,7 +288,7 @@ export const reasons = [
   },
   {
     title: "The better choice is the one you can run",
-    body: "People shopping for an all-in-one tool often look at GoHighLevel. That platform publishes a long agency menu: pages, calling, texting, payments, courses, and more. DigiMark101 is built for the same ambition, one workspace you can grow a business on, with Ava setting it up beside you. Where a feature is still being connected, this page says so. A longer catalog is a weaker choice if it leaves you stuck before you start.",
+    body: "DigiMark101 is built as a complete marketing workspace you can actually run. Ava Skye and her six specialized agents guide you step by step — by voice or by typing — so you can build pages, connect social accounts, support YouTube, create free and paid ads, manage contacts, pipelines, email, and more with little to no typing required. Every core option of a full-featured platform is here or being connected, designed to be the easiest and fastest path from one offer to a working system. Where a feature is still being finished, this page says so clearly. You keep everything you create under your own login.",
   },
 ] as const
 
