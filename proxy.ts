@@ -8,6 +8,12 @@ function requestHost(request: NextRequest) {
 }
 
 export async function proxy(request: NextRequest) {
+  // Meta requires a direct callback, not the apex-to-www redirect or a session.
+  // The route validates its own verify token and HMAC signature.
+  if (["/api/webhooks/meta", "/api/cron/meta"].includes(request.nextUrl.pathname)) {
+    return NextResponse.next({ request })
+  }
+
   if (requestHost(request) === "digimark101.com") {
     const url = request.nextUrl.clone()
     url.protocol = "https:"
