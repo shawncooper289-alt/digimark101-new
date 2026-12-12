@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useAvaForm } from "@/components/ava/use-ava-form"
+import { AppGrid } from "@/components/studio/app-grid"
 import { CatalogBoard } from "@/components/studio/catalog-board"
 import { ModuleDesk } from "@/components/studio/module-desk"
 import { usePlatform } from "@/components/studio/platform-provider"
@@ -40,7 +41,7 @@ const copy: Record<StudioSection, { title: string; lede: string }> = {
   inbox: { title: "Inbox", lede: "One thread list for notes, SMS, email, and social chats. Queueing a reply keeps it in this workspace." },
   campaigns: { title: "Email", lede: "Campaign drafts, including email. Creating one does not send it." },
   sites: { title: "Funnels", lede: "Draft the steps of a funnel. Nothing here is published." },
-  automations: { title: "Automations", lede: "Rules that run inside this workspace. The list below turns on a note or a memory. Anything marked coming soon on Apps does not send mail or post for you." },
+  automations: { title: "Automations", lede: "Rules that run inside this workspace. The list below turns on a note or a memory. A rule marked not delivered does not send mail or post for you." },
   reports: { title: "Reports", lede: "Counts of your own rows, including the modules below. These are not ad results." },
   files: { title: "Files", lede: "Files are stored in your own private folder. Other clients cannot read them." },
   memory: { title: "Memory", lede: "Facts Ava keeps for this client. They are not shared with any other login." },
@@ -111,6 +112,7 @@ function Today() {
         ))}
       </dl>
       <p className="mt-4 text-sm text-ink-soft">Counts are this workspace only.</p>
+      <AppGrid />
       <SetupNudge />
     </div>
   )

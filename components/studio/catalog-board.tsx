@@ -37,7 +37,7 @@ export function CatalogBoard({ paypalReady = false, showApps = true, showRecipes
         key: `request:${recipe.id}`.slice(0, 80),
         value: `Asked for “${recipe.name}”. This is a request only. It does not send, post, or charge anything.`,
       })
-      setNotice(`${summary} Coming soon — nothing runs yet.`)
+      setNotice(`${summary} Saved as a request. Nothing is emailed, texted, posted, or charged.`)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not save that.")
     }
@@ -79,7 +79,7 @@ export function CatalogBoard({ paypalReady = false, showApps = true, showRecipes
         <section>
           <h2 className="font-serif text-2xl">Automatic notes</h2>
           <p className="mt-2 max-w-2xl text-sm text-ink-soft">
-            A rule that works now only writes a note or a memory inside this workspace. If it says coming soon, saving it only records that you asked. It does not email, text, or post.
+            A rule that works now only writes a note or a memory inside this workspace. If it says not delivered, saving it only records that you asked. It does not email, text, or post.
           </p>
           <ul className="mt-4 grid gap-3">
             {CATALOG_RECIPES.map((recipe) => (

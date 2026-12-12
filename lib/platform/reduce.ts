@@ -156,7 +156,7 @@ export function applyAction(workspace: Workspace, action: Action): { workspace: 
       }
       return {
         workspace: { ...workspace, sites: [site, ...workspace.sites] },
-        summary: `Site “${name}” is registered as a draft. The page builder is a later phase, so this does not publish a public page.`,
+        summary: `Site “${name}” is registered as a draft. Saving it does not publish a public page.`,
       }
     }
     case "create_automation": {

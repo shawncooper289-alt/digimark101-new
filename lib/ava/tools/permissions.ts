@@ -27,6 +27,9 @@ export function resolveRole(input: {
 }
 
 export function confirmationCopy(name: string) {
+  if (name === "records.queue" || name === "records.approve") {
+    return "Confirm to keep this in the outbox. It is not delivered, published, charged, or dialed."
+  }
   if (name === "invoices.request_payment") {
     return "Confirm to record a payment request. This does not charge a card and does not change PayPal."
   }

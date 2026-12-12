@@ -65,6 +65,17 @@ async function countOf(supabase: SupabaseClient, table: string, ownerId: string,
 }
 
 export async function executeTool(supabase: SupabaseClient, spec: ToolSpec, ownerId: string, args: Record<string, unknown>): Promise<{ summary: string; rows: ToolRow[] }> {
+  if (spec.name === "studio.apps" || spec.name.startsWith("records.")) {
+    const { runStudioTool } = await import("@/lib/ava/tools/studio-records")
+    try {
+      return await runStudioTool(supabase, spec.name, ownerId, args)
+    } catch (error) {
+      if (error instanceof Error && "status" in error && typeof error.status === "number") {
+        throw new ToolFailure(error.message, error.status)
+      }
+      throw error
+    }
+  }
   switch (spec.name) {
     case "contacts.list": {
       const data = await rowsOf(supabase.from("contacts").select("id,name,email,company").eq("owner_id", ownerId).order("created_at", { ascending: false }).limit(40))
@@ -485,7 +496,11 @@ export async function executeTool(supabase: SupabaseClient, spec: ToolSpec, owne
       const rows = data.map((row) => ({ id: text(row, "id"), title: text(row, "title"), meta: "Stored video" }))
       return { rows, summary: summaryOf(rows, "No stored videos in this workspace. This did not start a render.", "videos") }
     }
-    default:
+    default: {
+      const { handleOwnerTool } = await import("@/lib/ava/team/owner-tools")
+      const team = await handleOwnerTool(supabase, spec, ownerId, args)
+      if (team) return team
       throw new ToolFailure("That tool is not available.")
+    }
   }
 }

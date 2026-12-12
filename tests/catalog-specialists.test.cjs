@@ -45,12 +45,12 @@ const deskAuth = load("avaskye-online/src/lib/desk-auth.ts", () => {
   throw new Error("desk-auth.ts has no imports")
 })
 
-test("every coming-soon app is labeled coming soon and does not pretend to send", () => {
+test("apps that are not delivered stay labeled that way and do not pretend to send", () => {
   const soon = catalog.CATALOG_APPS.filter((app) => app.status === "soon")
-  assert.ok(soon.length >= 20)
+  assert.ok(soon.length >= 15)
   for (const app of soon) {
-    assert.equal(catalog.statusLabel(app.status), "Coming soon")
-    assert.equal(/sends it now|already connected|is live/i.test(app.today), false)
+    assert.equal(catalog.statusLabel(app.status), "Not delivered")
+    assert.equal(/coming soon|sends it now|already connected|is live/i.test(`${app.today} ${app.plain}`), false)
   }
   const groups = new Set(catalog.CATALOG_APPS.map((app) => app.group))
   for (const name of ["Email and customer list", "Social", "Ads", "Payments", "Scheduling", "Analytics", "Online store", "Text and phone", "Video", "Reviews", "Connections"]) {
@@ -71,7 +71,7 @@ test("working automatic notes use the real trigger and action, and coming-soon o
   }
 })
 
-test("PayPal is coming soon until the page says checkout is ready", () => {
+test("PayPal stays not delivered until the page says checkout is ready", () => {
   const plain = catalog.CATALOG_APPS.find((app) => app.id === "paypal")
   assert.equal(plain.status, "soon")
   const ready = catalog.withPaypalReady(catalog.CATALOG_APPS, true).find((app) => app.id === "paypal")

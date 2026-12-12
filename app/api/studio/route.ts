@@ -4,9 +4,16 @@ import { emptyWorkspace, socialPlatforms, type Action, type Stage, type Trigger,
 import { automationActions, stages, triggers } from "@/lib/platform/types"
 import { sameOrigin } from "@/lib/http"
 import { ensureOwnerGranted, isOwnerIdentity, isWorkspaceId, listWorkspaces } from "@/lib/owner/access"
+import { seatFor } from "@/lib/studio/access"
 import { supabasePublicConfig } from "@/lib/supabase/config"
 import { createSupabaseAdmin } from "@/lib/supabase/admin"
 import { currentUser } from "@/lib/supabase/server"
+
+async function seatOf(supabase: NonNullable<Awaited<ReturnType<typeof currentUser>>["supabase"]>, userId: string, founder: boolean) {
+  const { data } = await supabase.from("workspace_members").select("role").eq("user_id", userId)
+  const roles = Array.isArray(data) ? data.map((row) => String((row as { role?: string }).role ?? "")) : []
+  return seatFor({ founder, signedIn: true, roles })
+}
 
 function parseAction(value: unknown): Action | null {
   if (!value || typeof value !== "object") return null
@@ -49,7 +56,7 @@ export async function GET(request: Request) {
   const configured = Boolean(supabasePublicConfig())
   const { supabase, user } = await currentUser()
   if (!supabase || !user) {
-    return NextResponse.json({ mode: "preview", configured, email: null, workspace: null, isOwner: false, workspaces: [] })
+    return NextResponse.json({ mode: "preview", configured, email: null, workspace: null, isOwner: false, seat: "guest", workspaces: [] })
   }
   const owner = await ensureOwnerGranted(user)
   if (owner) await supabase.auth.refreshSession()
@@ -60,12 +67,14 @@ export async function GET(request: Request) {
     const workspace = await loadWorkspace(client, workspaceId)
     const workspaces = owner ? await listWorkspaces(user) : []
     const active = workspaces.find((item) => item.id === workspaceId)
+    const seat = await seatOf(supabase, user.id, owner)
     return NextResponse.json({
       mode: "account",
       configured,
       email: user.email ?? null,
       workspace,
       isOwner: owner,
+      seat,
       unrestricted: owner,
       workspaceId,
       workspaceLabel: active?.label ?? "Your workspace",
@@ -78,6 +87,7 @@ export async function GET(request: Request) {
       email: user.email ?? null,
       workspace: emptyWorkspace(),
       isOwner: owner,
+      seat: "owner",
       unrestricted: owner,
       workspaceId: user.id,
       workspaceLabel: "Your workspace",
